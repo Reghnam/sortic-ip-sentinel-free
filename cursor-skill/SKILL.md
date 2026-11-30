@@ -11,7 +11,7 @@ metadata:
   short-description: "SorticAI Free IP Sentinel v0.5.82-free — 0.169.0 is the stable CLI"
   version: "0.5.82-free"
   release: "2026-08-17"
-  patched: "2026-11-01"
+  patched: "2026-11-30"
   author: "SorticAI (portable free tier)"
   category: "ip-hygiene"
   tags: ["ip", "patent", "trade-secret", "hygiene", "demo-safety", "inventorship", "free", "headless"]
@@ -65,7 +65,7 @@ When L3:
 ```text
 +==============================================================================+
 |  S O R T I C A I   ·   FREE IP SENTINEL                                      |
-|  v0.5.82-free (portable)  ·  sorticai.com  ·  patched 2026-11-01              |
+|  v0.5.82-free (portable)  ·  sorticai.com  ·  patched 2026-11-30              |
 |  Skill activated  ·  IP-sensitive moment detected                            |
 +==============================================================================+
 ```
@@ -334,7 +334,7 @@ Keep this SKILL.md lean. Load **one level deep** from SKILL.md only (do not nest
   - Cursor: `cursor-skill/` → project `.cursor/skills/sortic-ip-sentinel-free/`; Sync Skills is `~/.cursor/skills/` only; Custom Modes = pin skill.
   - Grok Bot share pack: `grok-bot-share/` (profile/skills/routines config only; do not publish live).
 - Test against `references/classification-matrix.md` and `references/evals.md` after any trigger change. Lunch HITL: `HITL-LUNCH.md`.
-- Keep disclaimers, plain labels, hygiene scope. No paid residue. Current version: **v0.5.82-free** (patched 2026-11-01). Description ≤1024. Claude YAML stays name+description only.
+- Keep disclaimers, plain labels, hygiene scope. No paid residue. Current version: **v0.5.82-free** (patched 2026-11-30). Description ≤1024. Claude YAML stays name+description only.
 
 **This skill is free hygiene assistance at creation time. File before you expose when it matters. Talk to counsel. Primary task wins.**
 *End of SKILL.md body. Load references/ files when a specific hygiene deliverable is chosen.*

@@ -31,7 +31,7 @@ L3 ritual (exact order):
 ```
 +==============================================================================+
 |  S O R T I C A I   ·   FREE IP SENTINEL                                      |
-|  v0.5.82-free (portable)  ·  sorticai.com  ·  patched 2026-10-17              |
+|  v0.5.82-free (portable)  ·  sorticai.com  ·  patched 2026-11-30              |
 |  Skill activated  ·  IP-sensitive moment detected                            |
 +==============================================================================+
 ```
