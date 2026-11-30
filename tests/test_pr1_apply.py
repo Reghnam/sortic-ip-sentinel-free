@@ -78,6 +78,7 @@ ALLOWED_TEST_DIFFS = {
     "tests/pr1_name_baseline.txt",
     "tests/pr1_pin_exception.txt",
     "tests/pr1_host_facts.tsv",
+    "tests/pr1_restored_copies.tsv",
 }
 RUN_STATE_UNIQUE = 71
 RUN_STATE_SORTED_SHA = "0a122a52826bfdc9ad5fe0bf19f065e82f3d6b62f93e030282d9da549b7a9ac6"
@@ -130,12 +131,12 @@ def _name_only(original: str, replacement: str) -> bool:
     )
 
 
-def _units(rel: str, text: str) -> list[str]:
+def _located_units(rel: str, text: str) -> list[tuple[int, str]]:
     lines = text.splitlines()
     in_front = text.startswith("---")
     fence = False
     seen_front = False
-    found: list[str] = []
+    found: list[tuple[int, str]] = []
     for lineno, line in enumerate(lines, 1):
         stripped = line.strip()
         sentences: list[str] = []
@@ -167,8 +168,12 @@ def _units(rel: str, text: str) -> list[str]:
             if rel.endswith("openai.yaml") and sentence.endswith('"'):
                 sentence = sentence[:-1].rstrip()
             if sentence and any(ch.isalnum() for ch in sentence):
-                found.append(sentence)
+                found.append((lineno, sentence))
     return found
+
+
+def _units(rel: str, text: str) -> list[str]:
+    return [sentence for _lineno, sentence in _located_units(rel, text)]
 
 
 def _read_tsv(path: Path) -> list[list[str]]:
@@ -230,18 +235,24 @@ _FRIEDBERG = (
 )
 
 
-def _missing(
+def _gaps(
     bags: dict[str, Counter[str]],
     must: list[tuple[str, str, int]],
-    rename: dict[str, str],
-) -> list[tuple[str, str]]:
-    missing = []
+    rename: dict[tuple[str, str], str],
+) -> list[tuple[str, str, int, int]]:
+    gaps = []
     for scope, digest, count in must:
         replacement = rename.get((scope, digest), digest)
         have = bags.get(scope, Counter())[replacement]
         if have < count:
-            missing.append((scope, digest))
-    return missing
+            gaps.append((scope, digest, count, have))
+    return gaps
+
+
+def _require_counts(gaps: list[tuple[str, str, int, int]]) -> None:
+    if gaps:
+        scope, digest, need, have = gaps[0]
+        raise AssertionError(f"{digest} main={need} head={have} scope={scope}")
 
 
 def _run_state_allowlist() -> set[str]:
@@ -287,6 +298,46 @@ def _allowlist_hits(files: list[tuple[str, str]], allow: set[str]) -> list[tuple
     return hits
 
 
+def _deferred_hashes() -> set[str]:
+    return {row[2] for row in _read_tsv(ROOT / "tests" / "pr3_deferred_removed_lines.tsv")[1:]}
+
+
+def _deferred_lines() -> dict[str, set[int]]:
+    found: dict[str, set[int]] = defaultdict(set)
+    for row in _read_tsv(ROOT / "tests" / "pr3_deferred_removed_lines.tsv")[1:]:
+        found[row[2]].add(int(row[1]))
+    return found
+
+
+def _host_read_violations() -> list[tuple[str, int, str]]:
+    """C15. Removed-only hashes stay out of docs/host-reads. Deferred hashes stay on their lines."""
+    allow = _run_state_allowlist()
+    deferred = _deferred_hashes()
+    removed_only = allow - deferred
+    allowed = _deferred_lines()
+    violations: list[tuple[str, int, str]] = []
+    folder = ROOT / "docs" / "host-reads"
+    for path in folder.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in _SCAN_SUFFIXES:
+            continue
+        rel = path.relative_to(ROOT).as_posix()
+        for lineno, sentence in _located_units(rel, path.read_text(encoding="utf-8")):
+            digest = _sha(sentence)
+            if digest in removed_only:
+                violations.append((rel, lineno, digest))
+            elif digest in deferred and (rel != "docs/host-reads/ROLLING.md" or lineno not in allowed[digest]):
+                violations.append((rel, lineno, digest))
+    return violations
+
+
+def _require_host_facts(have: Counter[str], rows: list[list[str]]) -> None:
+    bag = Counter(have)
+    for digest, _dest in rows:
+        if bag[digest] < 1:
+            raise AssertionError(digest)
+        bag[digest] -= 1
+
+
 class ApplyGatesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -311,8 +362,7 @@ class ApplyGatesTest(unittest.TestCase):
                 cls.bags[_scope(rel)][_sha(sentence)] += 1
 
     def test_must_survive_per_scope(self) -> None:
-        missing = _missing(self.bags, self.must, self.rename)
-        self.assertEqual(missing, [])
+        _require_counts(_gaps(self.bags, self.must, self.rename))
 
     def test_never_bundle_keeps_main_hash_through_the_map(self) -> None:
         self.assertEqual(self.rename[("root", NEVER_BUNDLE)], NEVER_BUNDLE_REPL)
@@ -322,8 +372,9 @@ class ApplyGatesTest(unittest.TestCase):
     def test_drop_without_replacement_fails(self) -> None:
         bags = {key: Counter(value) for key, value in self.bags.items()}
         bags["root"][NEVER_BUNDLE_REPL] -= 1
-        missing = _missing(bags, self.must, self.rename)
-        self.assertIn(("root", NEVER_BUNDLE), missing)
+        need = next(count for scope, digest, count in self.must if scope == "root" and digest == NEVER_BUNDLE)
+        gaps = _gaps(bags, self.must, self.rename)
+        self.assertIn(("root", NEVER_BUNDLE, need, bags["root"][NEVER_BUNDLE_REPL]), gaps)
 
     def test_drop_one_sentence_from_one_pack_fails_only_that_scope(self) -> None:
         chosen = None
@@ -339,9 +390,9 @@ class ApplyGatesTest(unittest.TestCase):
         self.assertIsNotNone(chosen)
         bags = {key: Counter(value) for key, value in self.bags.items()}
         del bags["chatgpt-skill"][chosen]
-        missing = _missing(bags, self.must, self.rename)
-        self.assertIn(("chatgpt-skill", chosen), missing)
-        self.assertNotIn(("root", chosen), missing)
+        gaps = _gaps(bags, self.must, self.rename)
+        self.assertTrue(any(gap[0] == "chatgpt-skill" and gap[1] == chosen and gap[3] == 0 for gap in gaps))
+        self.assertFalse(any(gap[0] == "root" and gap[1] == chosen for gap in gaps))
 
     def test_dropping_one_copy_of_a_duplicated_sentence_fails(self) -> None:
         chosen = None
@@ -355,8 +406,14 @@ class ApplyGatesTest(unittest.TestCase):
         scope, digest, replacement, count = chosen
         bags = {key: Counter(value) for key, value in self.bags.items()}
         bags[scope][replacement] = count - 1
-        missing = _missing(bags, self.must, self.rename)
-        self.assertIn((scope, digest), missing)
+        gaps = [gap for gap in _gaps(bags, self.must, self.rename) if gap[0] == scope and gap[1] == digest]
+        self.assertEqual(gaps, [(scope, digest, count, count - 1)])
+        with self.assertRaises(AssertionError) as caught:
+            _require_counts(gaps)
+        message = str(caught.exception)
+        self.assertIn(digest, message)
+        self.assertIn(f"main={count}", message)
+        self.assertIn(f"head={count - 1}", message)
 
     def test_name_only_and_rag_backticks_drop_as_one_swap(self) -> None:
         by_file: dict[str, str] = {}
@@ -418,7 +475,7 @@ class ApplyGatesTest(unittest.TestCase):
             header,
             ["scope", "file", "line", "original_sha256", "replacement_sha256"],
         )
-        self.assertEqual(len(rows), 30)
+        self.assertEqual(len(rows), 32)
         for row in rows:
             self.assertEqual(len(row), 5)
             self.assertRegex(row[2], r"^[0-9]+$")
@@ -444,8 +501,7 @@ class ApplyGatesTest(unittest.TestCase):
         for row in host_rows:
             self.assertEqual(len(row), 2)
             self.assertRegex(row[0], r"^[0-9a-f]{64}$")
-            self.assertTrue(row[1].startswith("docs/host-reads/"))
-            self.assertNotRegex(row[1], r"\s")
+            self.assertEqual(row[1], "docs/host-reads/ROLLING.md")
         removed_header, *removed_rows = _read_tsv(ROOT / "tests" / "pr1_removed_lines.tsv")
         self.assertEqual(removed_header, ["file", "line", "sha256", "tag"])
         for row in removed_rows:
@@ -645,18 +701,69 @@ class ApplyGatesTest(unittest.TestCase):
             self.assertEqual(text.count(f"## 2026-11-{day:02d} "), 1)
 
     def test_moved_host_facts_stay_and_a_missing_one_fails(self) -> None:
-        by_dest: dict[str, set[str]] = {}
-        for digest, dest in self.host_facts:
-            if dest not in by_dest:
-                text = (ROOT / dest).read_text(encoding="utf-8")
-                by_dest[dest] = {_sha(sentence) for sentence in _units(dest, text)}
-            self.assertIn(digest, by_dest[dest], dest)
-        digest, dest = self.host_facts[0]
-        by_dest[dest].remove(digest)
-        self.assertNotIn(digest, by_dest[dest])
+        self.assertEqual(len(self.host_facts), HOST_FACT_ROWS)
+        for _digest, dest in self.host_facts:
+            self.assertEqual(dest, "docs/host-reads/ROLLING.md")
+        text = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
+        have = Counter(_sha(sentence) for sentence in _units("docs/host-reads/ROLLING.md", text))
+        _require_host_facts(have, self.host_facts)
+        digest = self.host_facts[0][0]
+        short = Counter(have)
+        short[digest] -= 1
+        with self.assertRaises(AssertionError) as caught:
+            _require_host_facts(short, self.host_facts)
+        self.assertIn(digest, str(caught.exception))
         freshness = (ROOT / "tests" / "test_freshness.py").read_text(encoding="utf-8")
         self.assertIn("body 323 lines; 26 references; 281 evals", freshness)
         self.assertNotIn("body 499 lines", freshness)
+
+    def test_host_reads_keep_only_deferred_allowlist_lines(self) -> None:
+        allow = _run_state_allowlist()
+        deferred = _deferred_hashes()
+        removed_only = allow - deferred
+        self.assertEqual(len(deferred), 11)
+        self.assertEqual(len(removed_only), 60)
+        self.assertEqual(len(allow), RUN_STATE_UNIQUE)
+        self.assertEqual(_host_read_violations(), [])
+
+    def test_planted_removed_sentence_under_host_reads_fails(self) -> None:
+        removed_only = _run_state_allowlist() - _deferred_hashes()
+        digest = _B3_RUN_STATE[0]
+        self.assertIn(digest, removed_only)
+        source = _git_text("references/friedberg-satya-hygiene.md")
+        sentence = next(item for item in _units("references/friedberg-satya-hygiene.md", source) if _sha(item) == digest)
+        path = ROOT / "docs" / "host-reads" / "_c15_plant.md"
+        path.write_text(sentence + "\n", encoding="utf-8")
+        try:
+            violations = _host_read_violations()
+            self.assertTrue(any(item[2] == digest for item in violations), digest)
+        finally:
+            path.unlink()
+
+    def test_restored_copy_record_matches_the_tree(self) -> None:
+        path = ROOT / "tests" / "pr1_restored_copies.tsv"
+        raw = path.read_text(encoding="utf-8")
+        self.assertIsNone(_PRIVATE.search(raw))
+        header, *rows = _read_tsv(path)
+        self.assertEqual(
+            header,
+            ["scope", "sha256", "main_count", "before_count", "head_count", "restored_to"],
+        )
+        self.assertGreater(len(rows), 0)
+        seen: set[str] = set()
+        for scope, digest, main_count, before_count, head_count, restored in rows:
+            self.assertRegex(digest, r"^[0-9a-f]{64}$")
+            self.assertNotRegex(scope, r"\s")
+            self.assertNotRegex(restored, r"\s")
+            main_n, before_n, head_n = int(main_count), int(before_count), int(head_count)
+            self.assertLess(before_n, main_n)
+            self.assertGreaterEqual(head_n, main_n)
+            self.assertEqual(self.bags[scope][digest], head_n, digest)
+            if restored not in seen:
+                seen.add(restored)
+                text = (ROOT / restored).read_text(encoding="utf-8")
+                have = {_sha(sentence) for sentence in _units(restored, text)}
+            self.assertIn(digest, have, restored)
 
 
 if __name__ == "__main__":
