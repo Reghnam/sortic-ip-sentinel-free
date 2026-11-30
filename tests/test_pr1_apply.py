@@ -203,8 +203,9 @@ def _located_units(rel: str, text: str) -> list[tuple[int, str]]:
             body = stripped
             if region == "verbatim":
                 body = _peel_added_bullet(body, _hash_set(ROOT / "tests" / "pr1_restored_copies.tsv", 1))
-            elif region == "moved":
-                body = _peel_added_bullet(body, _hash_set(ROOT / "tests" / "pr1_host_facts.tsv", 0))
+            # A host-fact bullet counts wherever it sits in shipped content,
+            # not only under the moved-facts heading.
+            body = _peel_added_bullet(body, _hash_set(ROOT / "tests" / "pr1_host_fact_hashes.tsv", 0))
             sentences = sentence_split.split_sentences(body)
         for sentence in sentences:
             sentence = sentence.strip()
@@ -907,6 +908,26 @@ class ApplyGatesTest(unittest.TestCase):
         finally:
             path.unlink()
 
+    def test_planted_host_fact_bullet_mid_hitl_fails(self) -> None:
+        digest = self.host_facts[0][0]
+        text = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
+        sentence = next(
+            item for item in _units("docs/host-reads/ROLLING.md", text) if _sha(item) == digest
+        )
+        path = ROOT / "HITL-LUNCH.md"
+        original = path.read_text(encoding="utf-8")
+        lines = original.splitlines(keepends=True)
+        lines.insert(len(lines) // 2, f"- {sentence}\n")
+        path.write_text("".join(lines), encoding="utf-8")
+        try:
+            violations = _host_fact_outside()
+            self.assertTrue(
+                any(item[0] == "HITL-LUNCH.md" and item[2] == digest for item in violations),
+                digest,
+            )
+        finally:
+            path.write_text(original, encoding="utf-8")
+
     def test_restored_copy_record_matches_the_tree(self) -> None:
         path = ROOT / "tests" / "pr1_restored_copies.tsv"
         raw = path.read_text(encoding="utf-8")
@@ -933,24 +954,19 @@ class ApplyGatesTest(unittest.TestCase):
 
     def test_restored_copy_only_where_main_has_the_hash(self) -> None:
         main = _main_bags()
-        paths = [
-            ROOT / "references" / "output-language-hygiene.md",
-            ROOT / "chatgpt-skill" / "references" / "output-language-hygiene.md",
-            ROOT / "claude-skill" / "references" / "output-language-hygiene.md",
-            ROOT / "cursor-skill" / "references" / "output-language-hygiene.md",
-            ROOT / "grok-skill" / "references" / "output-language-hygiene.md",
-        ]
-        for path in paths:
-            rel = path.relative_to(ROOT).as_posix()
-            scope = _scope(rel)
-            lines = path.read_text(encoding="utf-8").splitlines()
-            start = lines.index(_VERBATIM_COPIES)
-            body = "\n".join(lines[start:]) + "\n"
-            for _lineno, sentence in _located_units(rel, body):
-                if sentence == _VERBATIM_COPIES:
-                    continue
+        restored = {row[1] for row in _read_tsv(ROOT / "tests" / "pr1_restored_copies.tsv")[1:]}
+        self.assertGreater(len(restored), 0)
+        seen = 0
+        for rel, text in _shipped_texts():
+            # Knowledge files are copies of the root references.
+            scope = "root" if rel.startswith("openai-gpt-package/knowledge/") else _scope(rel)
+            for _lineno, sentence in _located_units(rel, text):
                 digest = _sha(sentence)
-                self.assertGreater(main[scope][digest], 0, f"{digest} scope={scope}")
+                if digest not in restored:
+                    continue
+                seen += 1
+                self.assertGreater(main[scope][digest], 0, f"{digest} scope={scope} file={rel}")
+        self.assertGreater(seen, 0)
 
 
 if __name__ == "__main__":

@@ -652,6 +652,8 @@ App Builder preview ≠ Vercel deploy.
 
 ## Verbatim copies kept until PR4 trim
 
+These sentences are copies already present in this scope, kept until the later trim.
+
 - Do not copy an amount.
 - A mask is not a hold.
 - This skill has none.
