@@ -113,7 +113,10 @@ def _project(text: str) -> str:
             return "the private EU corpus"
         return "the private US corpus"
 
-    return _SPAN.sub(repl, text)
+    text = _SPAN.sub(repl, text)
+    # Generic spans hold no private name. They stay words, not code.
+    text = text.replace("`the private corpus/`", "the private corpus/")
+    return text.replace("`the private corpus`", "the private corpus")
 
 
 def _table_cell_attachment(source: str, current: str) -> bool:
@@ -548,14 +551,16 @@ class ApplyGatesTest(unittest.TestCase):
             self.assertEqual(_sha(text), replacement)
             self.assertIn(replacement, self.bags[scope])
             only = _ONLY_SPAN.findall(source)
-            self.assertEqual(text.count("`"), source.count("`") - 2 * len(only))
+            generic = source.count("`the private corpus/`") + source.count("`the private corpus`")
+            self.assertEqual(text.count("`"), source.count("`") - 2 * len(only) - 2 * generic)
             if rel.endswith("public-corpus-rag.md") and line == "13":
                 rag_rows += 1
                 kept = text.replace("the private EU corpus", "`the private EU corpus`")
                 self.assertNotEqual(kept, text)
                 self.assertFalse(_name_only(source, kept))
                 self.assertNotIn("`the private EU corpus`", text)
-                self.assertIn("`the private corpus`", text)
+                self.assertNotIn("`the private corpus`", text)
+                self.assertIn("the private corpus", text)
         self.assertEqual(rag_rows, 5)
 
     def test_bot_template_hashes_the_unescaped_json_string(self) -> None:
