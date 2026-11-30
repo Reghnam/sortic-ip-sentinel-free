@@ -13,7 +13,7 @@ cp -r cursor-skill/. .cursor/skills/sortic-ip-sentinel-free/
 
 **Sync Skills** copies `~/.cursor/skills/` only — not this project path and not `~/.agents/skills/`. Lunch default: leave Sync off; use this project path.
 
-Do **not** put `us-ip-law-ground-truth` (PRIVATE) under `.cursor/skills/`. RAG is sidecar/offline only.
+Do **not** put the private US corpus (PRIVATE) under `.cursor/skills/`. RAG is sidecar/offline only.
 
 Drive Sep-2 zips are stale. Use this branch. Zip `free-ip-sentinel-cursor-v0.5.81-free.zip` from `cursor-skill/`.
 

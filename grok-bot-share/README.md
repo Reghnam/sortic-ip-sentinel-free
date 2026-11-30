@@ -28,11 +28,11 @@ Export = `bot-template.json` plus these three surfaces. Strip secrets, internal 
 
 **Do not** `cp` to `~/.grok/skills/` — that path is **Grok Build**.
 
-**Do not** put `Reghnam/us-ip-law-ground-truth` (PRIVATE) on the Bot disk, in this folder, or in the skill zip.
+**Do not** put the private US corpus (PRIVATE) on the Bot disk, in this folder, or in the skill zip.
 
 **Do not** invent a corpus URL. RAG is retrieve-only sidecar / offline fixtures (`references/public-corpus-rag.md`).
 
-Drive Sep-2 zips are **stale**. Use this PR branch.
+ Use this PR branch.
 
 ## Never in this pack
 
