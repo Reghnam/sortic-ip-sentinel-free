@@ -1,4 +1,4 @@
-# Exec summary — SorticAI Free IP Sentinel v0.5.81-free
+# Exec summary — SorticAI Free IP Sentinel v0.5.82-free
 
 **Date:** 30 Nov 2026
 **Repo:** https://github.com/Reghnam/sortic-ip-sentinel-free
@@ -41,7 +41,7 @@ Origin **v0.5.81-free** rules still stand, including the 1 Nov through 29 Nov se
 - Grok Bot: Save / Plugins → enable per-Bot (not `~/.grok/skills/`); share pack `grok-bot-share/bot-template.json` beside the zip; live marketplace publish stays L3 for the owner (L3) — do not publish live
 - Cursor Cloud: `cp -r cursor-skill .cursor/skills/sortic-ip-sentinel-free/`; pin on Custom Mode; Sync only `~/.cursor/skills/`
 
-Use this branch. Rebuild host zips from this branch as **v0.5.81-free**. Custom-GPT `openai-gpt-package/` is the retiring path — testers use `chatgpt-skill/`.
+Use this branch. Rebuild host zips from this branch as **v0.5.82-free**. Custom-GPT `openai-gpt-package/` is the retiring path — testers use `chatgpt-skill/`.
 
 ## Try in 30 seconds
 

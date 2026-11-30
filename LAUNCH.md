@@ -1,6 +1,6 @@
-# LAUNCH: SorticAI Free IP Sentinel v0.5.81-free
+# LAUNCH: SorticAI Free IP Sentinel v0.5.82-free
 
-**Status**: Public on GitHub. v0.5.81-free patched 2026-11-01, later read 2026-11-30, no edition bump (OpenAI first: GitHub Latest this read is still **0.172.0** dated 24 Nov, not a prerelease. No row is dated 30 Nov. The first row is still a prerelease published 27 Nov and is not the Latest badge. A 30 Nov fetch of that prerelease is not a 30 Nov stable CLI. A higher alpha number is not Latest. The 29 Nov sentence that no row is dated 29 Nov is still this page. Do not copy the alpha tag. Do not shrink the body. Least privilege stays. Do not copy a token. Anthropic second: raw CHANGELOG.md still leads with **2.1.332** and has no date. There is still no **2.1.324**. No release dated 30 Nov. Do not invent a date on the raw heading. A date inside an older heading that has now arrived is not a new binary and not leave to publish. Do not copy a model name from that older heading. Do not copy the bullets. A scheduled or headless run is not proof a human was watching. Grok Build third: this curl returned **403**. The feed curl returned **403**. Do not replace the recorded line **v1.0.92** dated 19 Nov. Two 403s are not agreement. The 29 Nov sentence that the curl was **200** is that day's read. The headless feature URL stays **404**. A status-page 403 is not a timestamp. A page render is not this curl. Do not copy a third-party later number. A passing test with a failing gate is not a merge. Do not lower the gate. Marketplace Hold).
+**Status**: Public on GitHub. v0.5.82-free patched 2026-11-01, later read 2026-11-30, no edition bump (OpenAI first: GitHub Latest this read is still **0.172.0** dated 24 Nov, not a prerelease. No row is dated 30 Nov. The first row is still a prerelease published 27 Nov and is not the Latest badge. A 30 Nov fetch of that prerelease is not a 30 Nov stable CLI. A higher alpha number is not Latest. The 29 Nov sentence that no row is dated 29 Nov is still this page. Do not copy the alpha tag. Do not shrink the body. Least privilege stays. Do not copy a token. Anthropic second: raw CHANGELOG.md still leads with **2.1.332** and has no date. There is still no **2.1.324**. No release dated 30 Nov. Do not invent a date on the raw heading. A date inside an older heading that has now arrived is not a new binary and not leave to publish. Do not copy a model name from that older heading. Do not copy the bullets. A scheduled or headless run is not proof a human was watching. Grok Build third: this curl returned **403**. The feed curl returned **403**. Do not replace the recorded line **v1.0.92** dated 19 Nov. Two 403s are not agreement. The 29 Nov sentence that the curl was **200** is that day's read. The headless feature URL stays **404**. A status-page 403 is not a timestamp. A page render is not this curl. Do not copy a third-party later number. A passing test with a failing gate is not a merge. Do not lower the gate. Marketplace Hold).
 
 Repo: https://github.com/Reghnam/sortic-ip-sentinel-free
 
@@ -57,7 +57,7 @@ mkdir -p .cursor/skills/sortic-ip-sentinel-free
 cp -r cursor-skill/. .cursor/skills/sortic-ip-sentinel-free/
 ```
 
-Zip: `free-ip-sentinel-cursor-v0.5.81-free.zip` from `cursor-skill/`. See `.cursor/skills/README.md`.
+Zip: `free-ip-sentinel-cursor-v0.5.82-free.zip` from `cursor-skill/`. See `.cursor/skills/README.md`.
 
 **Custom Modes = pin skill.** Pin `sortic-ip-sentinel-free` on the lunch Custom Mode.
 
