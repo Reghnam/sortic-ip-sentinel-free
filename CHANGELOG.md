@@ -14,6 +14,10 @@ The top edition heading is the current edition. A later commit may edit that tip
 
 Content notes and changelog notes go through a pull request. Rebase-merge that pull request. Do not push them directly to main.
 
+## [0.5.82-free] — 2026-11-30
+
+- Synthetic eval names, plain generic corpus labels, a headless file pointer, host-fact bullets caught anywhere in shipped content, a private corpus name as an error, and description phrases for the missed exposure categories.
+
 ## [0.5.81-free] — 2026-11-01
 
 Prior 1 Nov absorb, after origin **v0.5.80-free** was already on main (a status-watch repeat is not a new CLI; the raw heading has no date; first-match is not the whole policy; a Read allow is not an upload grant; a host file the public Latest line does not lead with is not the CLI). This tip does not republish those. **No client / product / infra / firm / tester / counsel / counterparty names. No amounts. No plan names. No marks. No issue numbers. No gate tallies. No folder ids. No serials. No hostnames. No share URLs. No file numbers.** Marketplace still Hold. Do not add a second evals file.
