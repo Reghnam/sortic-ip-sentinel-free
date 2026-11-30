@@ -82,6 +82,7 @@ ALLOWED_TEST_DIFFS = {
     "tests/pr1_host_fact_exceptions.tsv",
     "tests/pr1_restored_copies.tsv",
     "tests/test_corpus_rule.py",
+    "tests/test_run_evals.py",
 }
 RUN_STATE_UNIQUE = 71
 RUN_STATE_SORTED_SHA = "0a122a52826bfdc9ad5fe0bf19f065e82f3d6b62f93e030282d9da549b7a9ac6"
