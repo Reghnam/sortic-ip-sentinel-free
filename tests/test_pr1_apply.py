@@ -958,19 +958,24 @@ class ApplyGatesTest(unittest.TestCase):
 
     def test_restored_copy_only_where_main_has_the_hash(self) -> None:
         main = _main_bags()
-        restored = {row[1] for row in _read_tsv(ROOT / "tests" / "pr1_restored_copies.tsv")[1:]}
-        self.assertGreater(len(restored), 0)
-        seen = 0
-        for rel, text in _shipped_texts():
-            # Knowledge files are copies of the root references.
-            scope = "root" if rel.startswith("openai-gpt-package/knowledge/") else _scope(rel)
-            for _lineno, sentence in _located_units(rel, text):
-                digest = _sha(sentence)
-                if digest not in restored:
+        paths = [
+            ROOT / "references" / "output-language-hygiene.md",
+            ROOT / "chatgpt-skill" / "references" / "output-language-hygiene.md",
+            ROOT / "claude-skill" / "references" / "output-language-hygiene.md",
+            ROOT / "cursor-skill" / "references" / "output-language-hygiene.md",
+            ROOT / "grok-skill" / "references" / "output-language-hygiene.md",
+        ]
+        for path in paths:
+            rel = path.relative_to(ROOT).as_posix()
+            scope = _scope(rel)
+            lines = path.read_text(encoding="utf-8").splitlines()
+            start = lines.index(_VERBATIM_COPIES)
+            body = "\n".join(lines[start:]) + "\n"
+            for _lineno, sentence in _located_units(rel, body):
+                if sentence == _VERBATIM_COPIES:
                     continue
-                seen += 1
-                self.assertGreater(main[scope][digest], 0, f"{digest} scope={scope} file={rel}")
-        self.assertGreater(seen, 0)
+                digest = _sha(sentence)
+                self.assertGreater(main[scope][digest], 0, f"{digest} scope={scope}")
 
 
 if __name__ == "__main__":
