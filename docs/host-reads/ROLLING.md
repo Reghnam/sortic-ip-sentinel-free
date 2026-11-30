@@ -138,86 +138,86 @@ Grok Build third. This curl of the public changelog returned 403. This curl of t
 
 The 28 Nov owner note is that day's read. No note dated 29 Nov is that day's sentence. No note dated 30 Nov is not a wipe of that hold. A still-red watchdog after later ticks have landed is not proof the writer is still silent. Those landed ticks do not wipe the earlier stall flag. A passing test with a failing gate is not a merge. Do not lower the gate from this skill. Do not invent the next batch. The owner refills or decides. A green test is still not a merge. A direct write that fails a sidecar check is not a merge. A repeat of the same sidecar failure is not a new practice. A low queue is not silence. Do not copy a queue depth or a threshold. Do not copy a hash, an hour, an issue number, or a case id. Do not force. Marketplace stays Hold. Evals stay 281. This read adds T80. No edition bump. The description was not rewritten. The body was not grown.
 
-## Moved from the skill body on 2026-11-30. No read date recorded.
+## Moved from the skill body and other repo files on 2026-11-30. No read date recorded.
 
-Changelog tip is 2.1.304 (19 Oct).
+- Changelog tip is 2.1.302 (16 Oct, after 2.1.301).
+- Changelog tip is 2.1.301 (15 Oct, after 2.1.300).
+- Changelog tip is 2.1.303 (18 Oct).
+- Changelog tip is 2.1.304 (19 Oct).
+- Changelog tip is 2.1.306 (21 Oct).
+- 2.1.305 is dated 20 Oct. 2.1.304 stands.
+- Changelog tip is 2.1.308 (22 Oct).
+- 2.1.307 is dated 21 Oct and was not in the last tip.
+- Changelog newest this read is still 1.0.62 (16 Oct).
+- Changelog tip is 2.1.309 (22 Oct).
+- Public Grok changelog page still shows 1.0.62 (16 Oct).
+- External notes this read go through 1.0.69 (23 Oct).
+- Codex changelog newest dated item this read is still 23 Oct, CLI 0.164.0.
+- Changelog tip is still 2.1.310 (23 Oct).
+- **A non-prerelease tag is the stable CLI** (GitHub Latest this read is **0.165.0**, 27 Oct).
+- This read's Claude changelog leads with **2.1.312** (27 Oct).
+- Latest is still **0.165.0** (27 Oct).
+- This read's Claude changelog still leads with **2.1.312** (27 Oct).
+- The public Grok page this read leads with **v1.0.70** (23 Oct).
+- GitHub Latest this read is **0.166.0** (29 Oct, not a prerelease).
+- A fetch that returned still leads with **v1.0.70** (23 Oct).
+- GitHub Latest this read is still **0.166.0** (29 Oct, not a prerelease).
+- GitHub releases Latest is **v2.1.317** (3 Nov, not a prerelease).
+- The 2 Nov sentence that there is no **2.1.317** is that day's read, not this read.
+- Recrawl 9 Nov: GitHub Latest this read is still **0.167.0** (6 Nov, not a prerelease).
+- The 1 Nov sentence that there is no **2.1.317** is that day's read, not this read.
+- Recrawl 11 Nov: GitHub Latest this read is **0.167.1** (10 Nov, not a prerelease).
+- The 10 Nov sentence that Latest is still **0.167.0** is that day's read.
+- Recrawl 13 Nov: GitHub Latest this read is **0.169.0** (13 Nov, not a prerelease).
+- The 11 Nov sentence that Latest is **0.167.1**, and that no stable tag is dated 11 Nov, is that day's read.
+- GitHub Latest is **v2.1.323** (12 Nov, not a prerelease).
+- The 11 Nov sentence that the raw lead is still **2.1.322**, and that Latest is still **v2.1.322**, is that day's read.
+- Recrawl 14 Nov: GitHub Latest this read is still **0.169.0** (13 Nov, not a prerelease).
+- The 13 Nov sentence that Latest is **0.169.0**, that the first API row is that badge, and that alphas published 12 Nov or 13 Nov are not the stable CLI, is that day's read.
+- GitHub Latest is **v2.1.325** (13 Nov, not a prerelease).
+- The 13 Nov sentence that the raw lead is **2.1.323**, and that Latest is **v2.1.323**, and that no release is dated 13 Nov, is that day's read.
+- GitHub Latest is still **v2.1.332** dated 25 Nov.
+- 2.1.305 is dated 20 Oct.
+- Changelog tip is 2.1.310 (23 Oct).
+- Codex changelog newest dated item this read is 23 Oct (CLI 0.164.0).
+- External notes this read include 1.0.70 (23 Oct), after 1.0.69.
+- Codex changelog newest dated item this read is still 23 Oct (CLI 0.164.0).
+- Tip is still v1.0.70 (23 Oct).
+- GitHub releases Latest this read is still 0.164.0 (23 Oct).
+- One changelog fetch leads with 2.1.311 (26 Oct).
+- Official Grok changelog tip is still v1.0.70 (23 Oct).
+- GitHub releases Latest this read is 0.165.0 (27 Oct, not a prerelease).
+- Changelog.md and the html page both lead with 2.1.312 (27 Oct).
+- A search snippet still leads with v1.0.70 (23 Oct).
+- GitHub releases Latest this read is still 0.165.0 (27 Oct, not a prerelease).
+- Changelog.md and the html URL both returned the same generated page leading with 2.1.312 (27 Oct).
+- The public Grok page this read leads with v1.0.70 (23 Oct).
+- GitHub releases Latest this read is 0.166.0 (29 Oct, not a prerelease).
+- The raw changelog and the html URL both lead with 2.1.314 (30 Oct).
+- A fetch that returned still leads with v1.0.70 (23 Oct).
+- GitHub Latest this read is still 0.166.0 (29 Oct, not a prerelease).
+- The public Grok page this read still leads with v1.0.70 (23 Oct).
+- GitHub Latest this read is still 0.167.0 (6 Nov, not a prerelease).
+- GitHub Latest is v2.1.322 (10 Nov, not a prerelease).
+- The public Grok page returned 200 and leads with v1.0.77 (5 Nov).
+- GitHub Latest this read is 0.167.1 (10 Nov, not a prerelease).
+- The 10 Nov sentence that Latest is still 0.167.0 is that day's read, not this read.
+- GitHub Latest is still v2.1.322 (10 Nov, not a prerelease).
+- **OpenAI first:** GitHub Latest this read is still **0.172.0** (24 Nov, not a prerelease).
+- GitHub Latest is still **v2.1.332** (25 Nov).
+- The 29 Nov sentence that Latest is **v2.1.332**, and that no release is dated 29 Nov, is still this badge.
+- | **OpenAI (first)** | Latest is still **0.172.0** (24 Nov).
+- Latest is still **v2.1.332** (25 Nov).
+- GitHub Latest this read is 0.169.0 (13 Nov, not a prerelease).
+- GitHub Latest is v2.1.323 (12 Nov).
+- Recrawl 14 Nov: GitHub Latest is still 0.169.0 (13 Nov, not a prerelease).
+- GitHub Latest is v2.1.325 (13 Nov).
 - GitHub Latest this read is still **0.172.0** (24 Nov, not a prerelease); no row is dated 30 Nov; the first row is still a 27 Nov prerelease and is not the badge; a 30 Nov fetch of that prerelease is not a 30 Nov stable CLI; the raw lead is still **2.1.332** and has no date; there is still no **2.1.324**; Latest is still **v2.1.332** (25 Nov); no release dated 30 Nov; a date inside an older heading that has now arrived is not a new binary and not leave to publish; this curl of the public changelog returned 403; the feed curl returned 403; do not replace the recorded line **v1.0.92** (19 Nov); two 403s are not agreement; a page render is not this curl; do not copy a third-party later number; the headless feature URL stays 404; a status-page 403 is not a timestamp; a missing 30 Nov note is not a wipe of the 28 Nov hold (same edition v0.5.81-free, read 30 Nov)
-GitHub Latest this read is 0.169.0 (13 Nov, not a prerelease).
-The public Grok page this read leads with **v1.0.70** (23 Oct).
-GitHub Latest this read is still 0.166.0 (29 Oct, not a prerelease).
-GitHub Latest is v2.1.322 (10 Nov, not a prerelease).
-2.1.307 is dated 21 Oct and was not in the last tip.
-GitHub releases Latest this read is 0.165.0 (27 Oct, not a prerelease).
-- GitHub Latest this read is still **0.172.0** (24 Nov, not a prerelease); no stable tag dated 26 Nov; the first row is a 26 Nov prerelease and is not the badge; a higher alpha is not Latest; the raw lead is still **2.1.332** and has no date; there is still no **2.1.324**; Latest is still **v2.1.332** (25 Nov); no release dated 26 Nov; this curl of the public changelog returned 403; do not replace the recorded line **v1.0.89** (17 Nov); a file heading dated 25 Nov is not the public page and is not a 26 Nov CLI; a watchdog red while the loop is alive is not a stall; a green test is still not a merge (same edition v0.5.81-free, read 26 Nov)
-GitHub Latest this read is still **0.166.0** (29 Oct, not a prerelease).
-Recrawl 14 Nov: GitHub Latest is still 0.169.0 (13 Nov, not a prerelease).
-Changelog tip is 2.1.302 (16 Oct, after 2.1.301).
-The raw changelog and the html URL both lead with 2.1.314 (30 Oct).
-Recrawl 9 Nov: GitHub Latest this read is still **0.167.0** (6 Nov, not a prerelease).
-GitHub Latest is **v2.1.323** (12 Nov, not a prerelease).
-A search snippet still leads with v1.0.70 (23 Oct).
-- GitHub Latest this read is **0.172.0** (24 Nov, not a prerelease); the first row is a 24 Nov prerelease and is not the badge; a higher alpha is not Latest; the raw lead is **2.1.331** and has no date; there is still no **2.1.324**; Latest is **v2.1.331** (23 Nov); no release dated 24 Nov; this curl of the public changelog returned 200 and still leads with **v1.0.89** (17 Nov); the feed agrees; a 24 Nov fetch of a 17 Nov lead is not a 24 Nov CLI; a scheduled or headless run is not proof a human was watching; a hook retry of a refused call is not a new ask; a green test is still not a merge (same edition v0.5.81-free, read 24 Nov)
-A fetch that returned still leads with **v1.0.70** (23 Oct).
-The 1 Nov sentence that there is no **2.1.317** is that day's read, not this read.
-The public Grok page returned 200 and leads with v1.0.77 (5 Nov).
-Changelog tip is 2.1.308 (22 Oct).
-GitHub releases Latest this read is still 0.164.0 (23 Oct).
-- GitHub Latest this read is still **0.172.0** (24 Nov, not a prerelease); no stable tag dated 25 Nov; the first row is a 25 Nov prerelease and is not the badge; a higher alpha is not Latest; the raw lead is **2.1.332** and has no date; there is still no **2.1.324**; Latest is **v2.1.332** (25 Nov); this curl of the public changelog returned 403; do not replace the recorded line **v1.0.89** (17 Nov); a file above that line is not the public page; a 25 Nov fetch of a 20 Nov file is not a 25 Nov CLI; a scheduled or headless run is not proof a human was watching; a green test is still not a merge (same edition v0.5.81-free, read 25 Nov)
-GitHub Latest is **v2.1.325** (13 Nov, not a prerelease).
-The 13 Nov sentence that Latest is **0.169.0**, that the first API row is that badge, and that alphas published 12 Nov or 13 Nov are not the stable CLI, is that day's read.
-This read's Claude changelog leads with **2.1.312** (27 Oct).
-External notes this read go through 1.0.69 (23 Oct).
-The public Grok page this read still leads with v1.0.70 (23 Oct).
-Latest is still **v2.1.332** (25 Nov).
-Changelog tip is 2.1.303 (18 Oct).
-Codex changelog newest dated item this read is 23 Oct (CLI 0.164.0).
-GitHub releases Latest this read is still 0.165.0 (27 Oct, not a prerelease).
-Latest is still **0.165.0** (27 Oct).
 - GitHub Latest this read is still **0.172.0** (24 Nov, not a prerelease); no row is dated 29 Nov; the first row is still a 27 Nov prerelease and is not the badge; a 29 Nov fetch of that prerelease is not a 29 Nov stable CLI; the raw lead is still **2.1.332** and has no date; there is still no **2.1.324**; Latest is still **v2.1.332** (25 Nov); no release dated 29 Nov; this curl of the public changelog returned 200 and the bytes lead with **v1.0.92** (19 Nov); the feed agrees; a 29 Nov fetch of a 19 Nov lead is not a 29 Nov CLI; the 28 Nov sentence that both curls were 403 is that day's read; the headless feature URL stays 404; a status-page 200 whose shell has no release timestamp is not a CLI; a missing 29 Nov note is not a wipe of the 28 Nov hold (same edition v0.5.81-free, read 29 Nov)
-GitHub Latest this read is still 0.167.0 (6 Nov, not a prerelease).
-- GitHub Latest this read is still **0.171.0** (20 Nov, not a prerelease); no row is dated 22 Nov; the first row is still a 21 Nov prerelease and is not the badge; the raw lead is still **2.1.330** and has no date; there is still no **2.1.324**; Latest is still **v2.1.330** (20 Nov); no release dated 22 Nov; this curl of the public changelog returned 200 and leads with **v1.0.89** (17 Nov); the feed agrees; a 22 Nov fetch of a 17 Nov lead is not a 22 Nov CLI; do not copy a third-party later number; a green test is still not a merge (same edition v0.5.81-free, read 22 Nov)
-GitHub releases Latest this read is 0.166.0 (29 Oct, not a prerelease).
-**OpenAI first:** GitHub Latest this read is still **0.172.0** (24 Nov, not a prerelease).
-Public Grok changelog page still shows 1.0.62 (16 Oct).
-The 2 Nov sentence that there is no **2.1.317** is that day's read, not this read.
-| **OpenAI (first)** | Latest is still **0.172.0** (24 Nov).
-Tip is still v1.0.70 (23 Oct).
-Changelog tip is 2.1.310 (23 Oct).
-**A non-prerelease tag is the stable CLI** (GitHub Latest this read is **0.165.0**, 27 Oct).
-The 13 Nov sentence that the raw lead is **2.1.323**, and that Latest is **v2.1.323**, and that no release is dated 13 Nov, is that day's read.
-GitHub Latest this read is **0.166.0** (29 Oct, not a prerelease).
-Changelog tip is 2.1.301 (15 Oct, after 2.1.300).
-GitHub releases Latest is **v2.1.317** (3 Nov, not a prerelease).
-GitHub Latest is v2.1.325 (13 Nov).
-2.1.305 is dated 20 Oct.
-The 11 Nov sentence that Latest is **0.167.1**, and that no stable tag is dated 11 Nov, is that day's read.
-This read's Claude changelog still leads with **2.1.312** (27 Oct).
-The 10 Nov sentence that Latest is still 0.167.0 is that day's read, not this read.
-Recrawl 14 Nov: GitHub Latest this read is still **0.169.0** (13 Nov, not a prerelease).
-The public Grok page this read leads with v1.0.70 (23 Oct).
-Changelog.md and the html URL both returned the same generated page leading with 2.1.312 (27 Oct).
-A fetch that returned still leads with v1.0.70 (23 Oct).
-Official Grok changelog tip is still v1.0.70 (23 Oct).
-The 11 Nov sentence that the raw lead is still **2.1.322**, and that Latest is still **v2.1.322**, is that day's read.
-2.1.305 is dated 20 Oct. 2.1.304 stands.
-The 29 Nov sentence that Latest is **v2.1.332**, and that no release is dated 29 Nov, is still this badge.
-External notes this read include 1.0.70 (23 Oct), after 1.0.69.
-Changelog tip is still 2.1.310 (23 Oct).
-GitHub Latest this read is 0.167.1 (10 Nov, not a prerelease).
-Recrawl 11 Nov: GitHub Latest this read is **0.167.1** (10 Nov, not a prerelease).
-One changelog fetch leads with 2.1.311 (26 Oct).
-Codex changelog newest dated item this read is still 23 Oct (CLI 0.164.0).
-The 10 Nov sentence that Latest is still **0.167.0** is that day's read.
-Changelog newest this read is still 1.0.62 (16 Oct).
-GitHub Latest is still v2.1.322 (10 Nov, not a prerelease).
-GitHub Latest is still **v2.1.332** (25 Nov).
 - GitHub Latest this read is still **0.172.0** (24 Nov, not a prerelease); no row is dated 27 Nov; the first row is still a 26 Nov prerelease and is not the badge; a 27 Nov fetch of that prerelease is not a 27 Nov stable CLI; the raw lead is still **2.1.332** and has no date; there is still no **2.1.324**; Latest is still **v2.1.332** (25 Nov); no release dated 27 Nov; this curl of the public changelog returned 200 and leads with **v1.0.92** (19 Nov); the feed agrees; a 27 Nov fetch of a 19 Nov lead is not a 27 Nov CLI; the 26 Nov sentence that the curl was 403 and the recorded line stayed **v1.0.89** is that day's read; the headless feature URL stays 404; a status page with no release timestamp is not a CLI; a repeat of the same sidecar failure is not a new practice; a later silent-writer note does not rewrite a live-loop watchdog red (same edition v0.5.81-free, read 27 Nov)
-Codex changelog newest dated item this read is still 23 Oct, CLI 0.164.0.
-Recrawl 13 Nov: GitHub Latest this read is **0.169.0** (13 Nov, not a prerelease).
-Changelog tip is 2.1.309 (22 Oct).
+- GitHub Latest this read is still **0.172.0** (24 Nov, not a prerelease); no stable tag dated 26 Nov; the first row is a 26 Nov prerelease and is not the badge; a higher alpha is not Latest; the raw lead is still **2.1.332** and has no date; there is still no **2.1.324**; Latest is still **v2.1.332** (25 Nov); no release dated 26 Nov; this curl of the public changelog returned 403; do not replace the recorded line **v1.0.89** (17 Nov); a file heading dated 25 Nov is not the public page and is not a 26 Nov CLI; a watchdog red while the loop is alive is not a stall; a green test is still not a merge (same edition v0.5.81-free, read 26 Nov)
+- GitHub Latest this read is still **0.172.0** (24 Nov, not a prerelease); no stable tag dated 25 Nov; the first row is a 25 Nov prerelease and is not the badge; a higher alpha is not Latest; the raw lead is **2.1.332** and has no date; there is still no **2.1.324**; Latest is **v2.1.332** (25 Nov); this curl of the public changelog returned 403; do not replace the recorded line **v1.0.89** (17 Nov); a file above that line is not the public page; a 25 Nov fetch of a 20 Nov file is not a 25 Nov CLI; a scheduled or headless run is not proof a human was watching; a green test is still not a merge (same edition v0.5.81-free, read 25 Nov)
+- GitHub Latest this read is **0.172.0** (24 Nov, not a prerelease); the first row is a 24 Nov prerelease and is not the badge; a higher alpha is not Latest; the raw lead is **2.1.331** and has no date; there is still no **2.1.324**; Latest is **v2.1.331** (23 Nov); no release dated 24 Nov; this curl of the public changelog returned 200 and still leads with **v1.0.89** (17 Nov); the feed agrees; a 24 Nov fetch of a 17 Nov lead is not a 24 Nov CLI; a scheduled or headless run is not proof a human was watching; a hook retry of a refused call is not a new ask; a green test is still not a merge (same edition v0.5.81-free, read 24 Nov)
+- GitHub Latest this read is still **0.171.0** (20 Nov, not a prerelease); no row is dated 22 Nov; the first row is still a 21 Nov prerelease and is not the badge; the raw lead is still **2.1.330** and has no date; there is still no **2.1.324**; Latest is still **v2.1.330** (20 Nov); no release dated 22 Nov; this curl of the public changelog returned 200 and leads with **v1.0.89** (17 Nov); the feed agrees; a 22 Nov fetch of a 17 Nov lead is not a 22 Nov CLI; do not copy a third-party later number; a green test is still not a merge (same edition v0.5.81-free, read 22 Nov)
 - GitHub Latest this read is still **0.169.0** (13 Nov, not a prerelease); the first releases-list row is a 14 Nov prerelease and is not the Latest badge; an alpha published 14 Nov is not the stable CLI; the raw lead is **2.1.325** and has no date; there is no **2.1.324**; Latest is **v2.1.325** (13 Nov); no release dated 14 Nov; this curl returned 403; do not replace **v1.0.77**; a changelog file last-modified 13 Nov is not the public line; a PARTIAL backup is not a publish (same edition v0.5.81-free, read 14 Nov)
-Changelog.md and the html page both lead with 2.1.312 (27 Oct).
 - GitHub Latest on the 11 Nov read was **0.167.1** (10 Nov, not a prerelease); an alpha published 11 Nov is not an 11 Nov stable CLI; the raw lead is still 2.1.322 and has no date; a second read is not a new binary; this curl returned 403; do not replace v1.0.77; a third-party later number is not the public line; a corpus note is not this skill; a template note is not a rewrite (same edition v0.5.81-free, read 11 Nov 2026)
-GitHub Latest is v2.1.323 (12 Nov).
-GitHub Latest is still **v2.1.332** dated 25 Nov.
-Changelog tip is 2.1.306 (21 Oct).

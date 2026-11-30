@@ -650,220 +650,179 @@ Do not pretend chats were exported.
 A timeout is not a transcript.
 App Builder preview ≠ Vercel deploy.
 
-## Restored copies
+## Verbatim copies kept until PR4 trim
 
-Changelog tip is 2.1.304 (19 Oct).
-Do not copy an amount.
-GitHub Latest this read is 0.169.0 (13 Nov, not a prerelease).
-A mask is not a hold.
-The public Grok page this read leads with **v1.0.70** (23 Oct).
-This skill has none.
-Do not dump chat bodies.
-Do not dump chat bodies.
-Do not dump chat bodies.
-Do not dump chat bodies.
-Do not dump chat bodies.
-Do not dump chat bodies.
-Skills page footer this read is still 11 Aug 2026.
-CLI reference still 21 Jul 2026.
-Filing stays with counsel.
-2.1.307 is dated 21 Oct and was not in the last tip.
-Default owner+admins.
-Default owner+admins.
-The first API row is that Latest badge.
-Save-without-deploy to review.
-Save-without-deploy to review.
-Do not copy that tag.
-API no-train ≠ ChatGPT no-train.
-Marketplace job-taking is access grant + send.
-Do not invent a date.
-Another direct push to main is not this skill's publish path.
-Image-only and narrative estimates are not numbered facts.
-Do not forward it.
-Settings reference footer this read is still 10 Oct 2026.
-Settings reference footer this read is still 10 Oct 2026.
-No names.
-No names.
-No names.
-GitHub Latest this read is still **0.166.0** (29 Oct, not a prerelease).
-Recrawl 14 Nov: GitHub Latest is still 0.169.0 (13 Nov, not a prerelease).
-Permissions footer this read is still 21 Jul 2026.
-Permissions footer this read is still 21 Jul 2026.
-Changelog tip is 2.1.302 (16 Oct, after 2.1.301).
-Opt-out is not a rewind.
-Recrawl 9 Nov: GitHub Latest this read is still **0.167.0** (6 Nov, not a prerelease).
-GitHub Latest is **v2.1.323** (12 Nov, not a prerelease).
-Do not copy a commit count.
-Do not send it.
-No page date.
-No page date.
-No page date.
-No page date.
-No page date.
-No page date.
-No page date.
-A continue-reading link is not this skill.
-Modes page footer still 8 Oct 2026.
-A fetch that returned still leads with **v1.0.70** (23 Oct).
-The 1 Nov sentence that there is no **2.1.317** is that day's read, not this read.
-On L3 decline, quote SKILL.md.
-Do not copy the alpha tag.
-Do not copy the alpha tag.
-Do not copy the alpha tag.
-Do not copy the alpha tag.
-Changelog tip is 2.1.308 (22 Oct).
-Permissions page returned content and showed no footer.
-Do not dump internals into the callable surface.
-Do not park holdbacks in a shareable Bot.
-`/loop` is a standing paste.
-Do not copy a hash, a run id, an hour, an issue number, or a case id.
-GitHub Latest is **v2.1.325** (13 Nov, not a prerelease).
-Do not copy a split.
-The 13 Nov sentence that Latest is **0.169.0**, that the first API row is that badge, and that alphas published 12 Nov or 13 Nov are not the stable CLI, is that day's read.
-A missing footer is not a new policy.
-A missing footer is not a new policy.
-Do not copy a chat id, an automation id, or a team id.
-This read's Claude changelog leads with **2.1.312** (27 Oct).
-A new-sign-in alert is not a rotate.
-External notes this read go through 1.0.69 (23 Oct).
-Do not replace the recorded public line **v1.0.77** (5 Nov).
-Do not replace the recorded public line **v1.0.77** (5 Nov).
-An unsent scope note stays unsent.
-A wait is not a seal.
-Do not expose this public repo as an open end-user catalog.
-Do not expose this public repo as an open end-user catalog.
-A repeated footer is not a new policy.
-Changelog tip is 2.1.303 (18 Oct).
-Do not treat that flag as the Codex switch.
-This curl of the public Grok page returned 403.
-This curl of the public Grok page returned 403.
-This curl of the public Grok page returned 403.
-The checker body stays 499 lines.
+- Do not copy an amount.
+- A mask is not a hold.
+- This skill has none.
+- Do not dump chat bodies.
+- Do not dump chat bodies.
+- Do not dump chat bodies.
+- Do not dump chat bodies.
+- Do not dump chat bodies.
+- Do not dump chat bodies.
+- Skills page footer this read is still 11 Aug 2026.
+- CLI reference still 21 Jul 2026.
+- Filing stays with counsel.
+- Default owner+admins.
+- Default owner+admins.
+- The first API row is that Latest badge.
+- Save-without-deploy to review.
+- Save-without-deploy to review.
+- Do not copy that tag.
+- API no-train ≠ ChatGPT no-train.
+- Marketplace job-taking is access grant + send.
+- Do not invent a date.
+- Another direct push to main is not this skill's publish path.
+- Image-only and narrative estimates are not numbered facts.
+- Do not forward it.
+- Settings reference footer this read is still 10 Oct 2026.
+- Settings reference footer this read is still 10 Oct 2026.
+- No names.
+- No names.
+- No names.
+- Permissions footer this read is still 21 Jul 2026.
+- Permissions footer this read is still 21 Jul 2026.
+- Opt-out is not a rewind.
+- Do not copy a commit count.
+- Do not send it.
+- No page date.
+- No page date.
+- No page date.
+- No page date.
+- No page date.
+- No page date.
+- No page date.
+- A continue-reading link is not this skill.
+- Modes page footer still 8 Oct 2026.
+- On L3 decline, quote SKILL.md.
+- Do not copy the alpha tag.
+- Do not copy the alpha tag.
+- Do not copy the alpha tag.
+- Do not copy the alpha tag.
+- Permissions page returned content and showed no footer.
+- Do not dump internals into the callable surface.
+- Do not park holdbacks in a shareable Bot.
+- `/loop` is a standing paste.
+- Do not copy a hash, a run id, an hour, an issue number, or a case id.
+- Do not copy a split.
+- A missing footer is not a new policy.
+- A missing footer is not a new policy.
+- Do not copy a chat id, an automation id, or a team id.
+- A new-sign-in alert is not a rotate.
+- Do not replace the recorded public line **v1.0.77** (5 Nov).
+- Do not replace the recorded public line **v1.0.77** (5 Nov).
+- An unsent scope note stays unsent.
+- A wait is not a seal.
+- Do not expose this public repo as an open end-user catalog.
+- Do not expose this public repo as an open end-user catalog.
+- A repeated footer is not a new policy.
+- Do not treat that flag as the Codex switch.
+- This curl of the public Grok page returned 403.
+- This curl of the public Grok page returned 403.
+- This curl of the public Grok page returned 403.
+- The checker body stays 499 lines.
 - Never invent status.
-This tip does not republish them.
-Latest is still **0.165.0** (27 Oct).
-Headless scripting footer this read is still 10 Jun 2026.
-Headless scripting footer this read is still 10 Jun 2026.
-This tip does not republish it.
-This tip does not republish it.
-This tip does not republish it.
-This tip does not republish it.
-This tip does not republish it.
-Do not rewrite live prompts.
-A maintain failure is not a pass.
-Workspace/public publish is a demo.
-Headless feature URL stays 404.
-Headless feature URL stays 404.
-Headless feature URL stays 404.
-Headless feature URL stays 404.
-Headless feature URL stays 404.
-Headless feature URL stays 404.
-Headless feature URL stays 404.
-Headless feature URL stays 404.
-Headless feature URL stays 404.
-Headless feature URL stays 404.
-Headless feature URL stays 404.
-Do not invent a footer.
-Do not invent a date on the raw heading.
-Do not invent a date on the raw heading.
-docs.x.ai/build/features/headless stays 404.
-A cut-off digest is not a finished review.
-Public Grok changelog page still shows 1.0.62 (16 Oct).
-The 2 Nov sentence that there is no **2.1.317** is that day's read, not this read.
+- This tip does not republish them.
+- Headless scripting footer this read is still 10 Jun 2026.
+- Headless scripting footer this read is still 10 Jun 2026.
+- This tip does not republish it.
+- This tip does not republish it.
+- This tip does not republish it.
+- This tip does not republish it.
+- This tip does not republish it.
+- Do not rewrite live prompts.
+- A maintain failure is not a pass.
+- Workspace/public publish is a demo.
+- Headless feature URL stays 404.
+- Headless feature URL stays 404.
+- Headless feature URL stays 404.
+- Headless feature URL stays 404.
+- Headless feature URL stays 404.
+- Headless feature URL stays 404.
+- Headless feature URL stays 404.
+- Headless feature URL stays 404.
+- Headless feature URL stays 404.
+- Headless feature URL stays 404.
+- Headless feature URL stays 404.
+- Do not invent a footer.
+- Do not invent a date on the raw heading.
+- Do not invent a date on the raw heading.
+- docs.x.ai/build/features/headless stays 404.
+- A cut-off digest is not a finished review.
 - Image-only decks are not numbered facts.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-This skill still ships no hooks.
-Workflow fan-out is a disclosure multiplier.
-**A non-prerelease tag is the stable CLI** (GitHub Latest this read is **0.165.0**, 27 Oct).
-Inbox-root dumps are not done.
-A public-data run is not validation.
-The 13 Nov sentence that the raw lead is **2.1.323**, and that Latest is **v2.1.323**, and that no release is dated 13 Nov, is that day's read.
-Headless scripting still 10 Jun 2026.
-Headless scripting still 10 Jun 2026.
-Attending a public livestream is L0.
-GitHub Latest this read is **0.166.0** (29 Oct, not a prerelease).
-Stale nextRun ≠ didn't run.
-Do not copy it.
-Do not copy it.
-Do not copy it.
-Do not copy a model name.
-Do not copy a model name.
-Do not copy a model name.
-Do not copy a model name.
-Do not copy a model name.
-Do not copy a model name.
-Changelog tip is 2.1.301 (15 Oct, after 2.1.300).
-GitHub releases Latest is **v2.1.317** (3 Nov, not a prerelease).
-A vendor changelog file numbered above the page lead returned 200.
-Sites env/secrets are holdbacks.
-Sites env/secrets are holdbacks.
-The unsent partner deck stays unsent.
-GitHub Latest is v2.1.325 (13 Nov).
-No duration.
-The 11 Nov sentence that Latest is **0.167.1**, and that no stable tag is dated 11 Nov, is that day's read.
-This read's Claude changelog still leads with **2.1.312** (27 Oct).
-Recrawl 14 Nov: GitHub Latest this read is still **0.169.0** (13 Nov, not a prerelease).
-The assistant prepares and a human decides.
-That file is not the public page.
-Ownership-pass is access grant + hop.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- This skill still ships no hooks.
+- Workflow fan-out is a disclosure multiplier.
+- Inbox-root dumps are not done.
+- A public-data run is not validation.
+- Headless scripting still 10 Jun 2026.
+- Headless scripting still 10 Jun 2026.
+- Attending a public livestream is L0.
+- Stale nextRun ≠ didn't run.
+- Do not copy it.
+- Do not copy it.
+- Do not copy it.
+- Do not copy a model name.
+- Do not copy a model name.
+- Do not copy a model name.
+- Do not copy a model name.
+- Do not copy a model name.
+- Do not copy a model name.
+- A vendor changelog file numbered above the page lead returned 200.
+- Sites env/secrets are holdbacks.
+- Sites env/secrets are holdbacks.
+- The unsent partner deck stays unsent.
+- No duration.
+- The assistant prepares and a human decides.
+- That file is not the public page.
+- Ownership-pass is access grant + hop.
 - Disabled jobs stay disabled.
-A NOTIFY_BLOCKED line is not a new practice.
-Do not invent dollar figures, LOE, or counts from a PNG/chart.
-A meet link, a PIN, and a phone number are a paste.
-The 11 Nov sentence that the raw lead is still **2.1.322**, and that Latest is still **v2.1.322**, is that day's read.
-2.1.305 is dated 20 Oct. 2.1.304 stands.
-Changelog tip is still 2.1.310 (23 Oct).
-GitHub Latest this read is 0.167.1 (10 Nov, not a prerelease).
+- A NOTIFY_BLOCKED line is not a new practice.
+- Do not invent dollar figures, LOE, or counts from a PNG/chart.
+- A meet link, a PIN, and a phone number are a paste.
 - Truncated/junk files are not originals.
-Recrawl 11 Nov: GitHub Latest this read is **0.167.1** (10 Nov, not a prerelease).
-End-gate before claiming send.
-Do not copy the link.
-Skip extremely sensitive lines.
-There is no **2.1.320**.
-The 10 Nov sentence that Latest is still **0.167.0** is that day's read.
-Changelog newest this read is still 1.0.62 (16 Oct).
-Inline base64 zip and curated first-party skills are a demo surface.
-Codex changelog newest dated item this read is still 23 Oct, CLI 0.164.0.
-Recrawl 13 Nov: GitHub Latest this read is **0.169.0** (13 Nov, not a prerelease).
-Do not copy that number.
-Do not copy that number.
-Changelog tip is 2.1.309 (22 Oct).
-Do not copy a serial.
-Do not invent that the public page moved.
-A missing number is not a wipe.
-A leftover counsel draft that later sends is still a send.
-Auto Review does not review memory writes.
-Two readings are not a verdict.
-Two-input minimum (briefing + artifact).
-A machine digest is not an export.
-A chat-while-away digest is a paste.
-GitHub Latest is v2.1.323 (12 Nov).
-Do not copy the bullets.
-Do not copy the bullets.
-Do not copy the bullets.
-Do not copy the bullets.
-Do not copy the bullets.
-ChatGPT/Codex skill zips are scanned — no secrets in the zip.
-Enterprise footer this read is still 10 Aug 2026.
-Enterprise footer this read is still 10 Aug 2026.
-Claude `disable-model-invocation` is a different flag.
-Changelog tip is 2.1.306 (21 Oct).
-Do not open it.
-Do not open it.
-Exactly one `SKILL.md` per bundle.
-Do not copy the slot.
+- End-gate before claiming send.
+- Do not copy the link.
+- Skip extremely sensitive lines.
+- There is no **2.1.320**.
+- Inline base64 zip and curated first-party skills are a demo surface.
+- Do not copy that number.
+- Do not copy that number.
+- Do not copy a serial.
+- Do not invent that the public page moved.
+- A missing number is not a wipe.
+- A leftover counsel draft that later sends is still a send.
+- Auto Review does not review memory writes.
+- Two readings are not a verdict.
+- Two-input minimum (briefing + artifact).
+- A machine digest is not an export.
+- A chat-while-away digest is a paste.
+- Do not copy the bullets.
+- Do not copy the bullets.
+- Do not copy the bullets.
+- Do not copy the bullets.
+- Do not copy the bullets.
+- ChatGPT/Codex skill zips are scanned — no secrets in the zip.
+- Enterprise footer this read is still 10 Aug 2026.
+- Enterprise footer this read is still 10 Aug 2026.
+- Claude `disable-model-invocation` is a different flag.
+- Do not open it.
+- Do not open it.
+- Exactly one `SKILL.md` per bundle.
+- Do not copy the slot.

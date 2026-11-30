@@ -78,12 +78,18 @@ ALLOWED_TEST_DIFFS = {
     "tests/pr1_name_baseline.txt",
     "tests/pr1_pin_exception.txt",
     "tests/pr1_host_facts.tsv",
+    "tests/pr1_host_fact_hashes.tsv",
+    "tests/pr1_host_fact_exceptions.tsv",
     "tests/pr1_restored_copies.tsv",
 }
 RUN_STATE_UNIQUE = 71
 RUN_STATE_SORTED_SHA = "0a122a52826bfdc9ad5fe0bf19f065e82f3d6b62f93e030282d9da549b7a9ac6"
 HOST_FACT_ROWS = 81
 HOST_FACT_SORTED_SHA = "729fce86eda85ab25420424917d008eb59e507bd7b4a570690ef0fdde609c6ac"
+HOST_FACT_HASH_ROWS = 127
+HOST_FACT_HASH_SORTED_SHA = "088e99f6209e60561e797dea0e7bd92b89bbd59bdc09618501078dd0f6eafdef"
+_MOVED_HOST_FACTS = "## Moved from the skill body and other repo files on 2026-11-30. No read date recorded."
+_VERBATIM_COPIES = "## Verbatim copies kept until PR4 trim"
 _SCAN_SUFFIXES = {".md", ".txt", ".json", ".jsonl", ".py", ".yaml", ".yml", ".html", ".csv"}
 
 
@@ -131,14 +137,42 @@ def _name_only(original: str, replacement: str) -> bool:
     )
 
 
+def _hash_set(path: Path, column: int) -> set[str]:
+    cache = getattr(_hash_set, "values", {})
+    key = (str(path), column)
+    if key not in cache:
+        cache[key] = {row[column] for row in _read_tsv(path)[1:]}
+        _hash_set.values = cache
+    return cache[key]
+
+
+def _peel_added_bullet(body: str, known: set[str]) -> str:
+    """Drop a '- ' marker added in front of a known sentence.
+
+    A sentence whose own text already starts with '- ' stays intact, because
+    that marker is part of the hash.
+    """
+    if not body.startswith("- "):
+        return body
+    peeled = body[2:].strip()
+    if _sha(peeled) in known and _sha(body) not in known:
+        return peeled
+    return body
+
+
 def _located_units(rel: str, text: str) -> list[tuple[int, str]]:
     lines = text.splitlines()
     in_front = text.startswith("---")
     fence = False
     seen_front = False
+    region = ""
     found: list[tuple[int, str]] = []
     for lineno, line in enumerate(lines, 1):
         stripped = line.strip()
+        if stripped == _VERBATIM_COPIES:
+            region = "verbatim"
+        elif stripped == _MOVED_HOST_FACTS:
+            region = "moved"
         sentences: list[str] = []
         if in_front:
             if stripped == "---":
@@ -162,7 +196,12 @@ def _located_units(rel: str, text: str) -> list[tuple[int, str]]:
         elif rel == "docs/host-reads.md" and 5 <= lineno <= 13:
             sentences = [stripped]
         else:
-            sentences = sentence_split.split_sentences(line)
+            body = stripped
+            if region == "verbatim":
+                body = _peel_added_bullet(body, _hash_set(ROOT / "tests" / "pr1_restored_copies.tsv", 1))
+            elif region == "moved":
+                body = _peel_added_bullet(body, _hash_set(ROOT / "tests" / "pr1_host_facts.tsv", 0))
+            sentences = sentence_split.split_sentences(body)
         for sentence in sentences:
             sentence = sentence.strip()
             if rel.endswith("openai.yaml") and sentence.endswith('"'):
@@ -338,6 +377,78 @@ def _require_host_facts(have: Counter[str], rows: list[list[str]]) -> None:
         bag[digest] -= 1
 
 
+def _host_fact_hashes() -> list[str]:
+    rows = _read_tsv(ROOT / "tests" / "pr1_host_fact_hashes.tsv")
+    if rows[0] != ["sha256"]:
+        raise AssertionError(rows[0])
+    return [row[0] for row in rows[1:]]
+
+
+def _host_fact_exceptions() -> set[tuple[str, int, str]]:
+    rows = _read_tsv(ROOT / "tests" / "pr1_host_fact_exceptions.tsv")
+    if rows[0] != ["file", "line", "sha256"]:
+        raise AssertionError(rows[0])
+    return {(row[0], int(row[1]), row[2]) for row in rows[1:]}
+
+
+def _moved_host_fact_counts() -> Counter[str]:
+    text = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
+    marker = "\n" + _MOVED_HOST_FACTS + "\n"
+    moved = text[text.index(marker) + 1 :]
+    counts: Counter[str] = Counter()
+    armed = False
+    for sentence in _units("docs/host-reads/ROLLING.md", moved):
+        if sentence == _MOVED_HOST_FACTS:
+            armed = True
+            continue
+        if armed:
+            counts[_sha(sentence)] += 1
+    return counts
+
+
+def _main_bags() -> dict[str, Counter[str]]:
+    cached = getattr(_main_bags, "value", None)
+    if cached is not None:
+        return cached
+    bags: dict[str, Counter[str]] = defaultdict(Counter)
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = subprocess.check_output(["git", "archive", BASE], cwd=ROOT)
+        subprocess.run(["tar", "-x", "-C", tmp], input=archive, check=True)
+        tree = Path(tmp)
+        skip = {".git", "dist", "__pycache__", ".venv"}
+        for path in tree.rglob("*"):
+            if not path.is_file() or any(part in skip for part in path.parts):
+                continue
+            if path.suffix.lower() not in {".md", ".txt", ".json", ".jsonl", ".py", ".yaml"}:
+                continue
+            rel = path.relative_to(tree).as_posix()
+            for sentence in _units(rel, path.read_text(encoding="utf-8")):
+                bags[_scope(rel)][_sha(sentence)] += 1
+    _main_bags.value = bags
+    return bags
+
+
+def _host_fact_outside() -> list[tuple[str, int, str]]:
+    """Any HOST-FACT hash outside ROLLING.md, except the listed left-in-place lines."""
+    hashes = set(_host_fact_hashes())
+    allowed = _host_fact_exceptions()
+    skip = {".git", "dist", "__pycache__", ".venv"}
+    hits: list[tuple[str, int, str]] = []
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or any(part in skip for part in path.parts):
+            continue
+        if path.suffix.lower() not in _SCAN_SUFFIXES:
+            continue
+        rel = path.relative_to(ROOT).as_posix()
+        if rel == "docs/host-reads/ROLLING.md":
+            continue
+        for lineno, sentence in _located_units(rel, path.read_text(encoding="utf-8")):
+            digest = _sha(sentence)
+            if digest in hashes and (rel, lineno, digest) not in allowed:
+                hits.append((rel, lineno, digest))
+    return hits
+
+
 class ApplyGatesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -476,6 +587,14 @@ class ApplyGatesTest(unittest.TestCase):
             ["scope", "file", "line", "original_sha256", "replacement_sha256"],
         )
         self.assertEqual(len(rows), 32)
+        hygiene_lines = {row[3]: row[2] for row in rows if row[1] == "scripts/check-hygiene.py"}
+        self.assertEqual(
+            hygiene_lines,
+            {
+                "259a7a29135e05492ba8f5da4053fbed1910bce379b4c20cecf24f4d9463804c": "630",
+                "73cb77b6d9d87314d98534c5d8e43c0de2fc3fbd8beeb7589690392483a10f94": "720",
+            },
+        )
         for row in rows:
             self.assertEqual(len(row), 5)
             self.assertRegex(row[2], r"^[0-9]+$")
@@ -740,6 +859,49 @@ class ApplyGatesTest(unittest.TestCase):
         finally:
             path.unlink()
 
+    def test_host_facts_live_only_in_rolling(self) -> None:
+        catalog = _host_fact_hashes()
+        self.assertEqual(len(catalog), HOST_FACT_HASH_ROWS)
+        self.assertEqual(_sha("\n".join(catalog)), HOST_FACT_HASH_SORTED_SHA)
+        self.assertEqual(catalog, sorted(catalog))
+        moved = {row[0] for row in self.host_facts}
+        self.assertTrue(moved <= set(catalog))
+        self.assertTrue({digest for _scope, digest, _count in self.must}.isdisjoint(catalog))
+        restored = {row[1] for row in _read_tsv(ROOT / "tests" / "pr1_restored_copies.tsv")[1:]}
+        self.assertTrue(restored.isdisjoint(catalog))
+        counts = _moved_host_fact_counts()
+        for digest, dest in self.host_facts:
+            self.assertEqual(dest, "docs/host-reads/ROLLING.md")
+            self.assertEqual(counts[digest], 1, digest)
+        exceptions = _host_fact_exceptions()
+        self.assertTrue({digest for _rel, _line, digest in exceptions} <= set(catalog))
+        for rel, lineno, digest in exceptions:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            located = [
+                sentence
+                for line, sentence in _located_units(rel, text)
+                if line == lineno and _sha(sentence) == digest
+            ]
+            self.assertEqual(len(located), 1, digest)
+        self.assertEqual(_host_fact_outside(), [])
+
+    def test_planted_host_fact_in_a_pack_reference_fails(self) -> None:
+        digest = self.host_facts[0][0]
+        text = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
+        sentence = next(
+            item for item in _units("docs/host-reads/ROLLING.md", text) if _sha(item) == digest
+        )
+        path = ROOT / "chatgpt-skill" / "references" / "_b5_plant.md"
+        path.write_text(sentence + "\n", encoding="utf-8")
+        try:
+            violations = _host_fact_outside()
+            self.assertTrue(
+                any(item[0] == path.relative_to(ROOT).as_posix() and item[2] == digest for item in violations),
+                digest,
+            )
+        finally:
+            path.unlink()
+
     def test_restored_copy_record_matches_the_tree(self) -> None:
         path = ROOT / "tests" / "pr1_restored_copies.tsv"
         raw = path.read_text(encoding="utf-8")
@@ -750,7 +912,7 @@ class ApplyGatesTest(unittest.TestCase):
             ["scope", "sha256", "main_count", "before_count", "head_count", "restored_to"],
         )
         self.assertGreater(len(rows), 0)
-        seen: set[str] = set()
+        have_by_file: dict[str, set[str]] = {}
         for scope, digest, main_count, before_count, head_count, restored in rows:
             self.assertRegex(digest, r"^[0-9a-f]{64}$")
             self.assertNotRegex(scope, r"\s")
@@ -759,11 +921,31 @@ class ApplyGatesTest(unittest.TestCase):
             self.assertLess(before_n, main_n)
             self.assertGreaterEqual(head_n, main_n)
             self.assertEqual(self.bags[scope][digest], head_n, digest)
-            if restored not in seen:
-                seen.add(restored)
+            if restored not in have_by_file:
                 text = (ROOT / restored).read_text(encoding="utf-8")
-                have = {_sha(sentence) for sentence in _units(restored, text)}
-            self.assertIn(digest, have, restored)
+                have_by_file[restored] = {_sha(sentence) for sentence in _units(restored, text)}
+            self.assertIn(digest, have_by_file[restored], restored)
+
+    def test_restored_copy_only_where_main_has_the_hash(self) -> None:
+        main = _main_bags()
+        paths = [
+            ROOT / "references" / "output-language-hygiene.md",
+            ROOT / "chatgpt-skill" / "references" / "output-language-hygiene.md",
+            ROOT / "claude-skill" / "references" / "output-language-hygiene.md",
+            ROOT / "cursor-skill" / "references" / "output-language-hygiene.md",
+            ROOT / "grok-skill" / "references" / "output-language-hygiene.md",
+        ]
+        for path in paths:
+            rel = path.relative_to(ROOT).as_posix()
+            scope = _scope(rel)
+            lines = path.read_text(encoding="utf-8").splitlines()
+            start = lines.index(_VERBATIM_COPIES)
+            body = "\n".join(lines[start:]) + "\n"
+            for _lineno, sentence in _located_units(rel, body):
+                if sentence == _VERBATIM_COPIES:
+                    continue
+                digest = _sha(sentence)
+                self.assertGreater(main[scope][digest], 0, f"{digest} scope={scope}")
 
 
 if __name__ == "__main__":
