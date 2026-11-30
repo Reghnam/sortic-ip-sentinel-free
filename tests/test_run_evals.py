@@ -320,6 +320,7 @@ class RunEvalTests(unittest.TestCase):
         self.assertEqual(digest, FIXTURE_SHA256)
 
     def test_real_tree_counts_and_gate(self) -> None:
+        """activation_heldout_surfaces_v0.1.jsonl is MEASURE (non-gating)."""
         text, code = RUN.render(ROOT)
         self.assertEqual(code, 0, text)
         self.assertIn("fixtures: 51", text)
@@ -393,6 +394,15 @@ class RunEvalTests(unittest.TestCase):
         self.assertIn("summary: false-positive=0 missed-moment=8 excluded=0", surfaces)
         self.assertIn("recall: caught=0 moments=8 report-only", surfaces)
         self.assertNotIn("floor=", surfaces)
+        surface_rows = [
+            json.loads(line)
+            for line in (ROOT / "tests/evals/activation_heldout_surfaces_v0.1.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()
+            if line.strip()
+        ]
+        self.assertTrue(surface_rows)
+        self.assertTrue(all(row.get("role") == "MEASURE" for row in surface_rows))
         surfaces_claude = text.split(
             "block: claude-description tests/evals/activation_heldout_surfaces_v0.1.jsonl",
             1,
