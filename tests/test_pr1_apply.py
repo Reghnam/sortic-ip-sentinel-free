@@ -15,7 +15,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,7 +76,13 @@ ALLOWED_TEST_DIFFS = {
     "tests/pr1_removed_lines.tsv",
     "tests/pr1_name_baseline.txt",
     "tests/pr1_pin_exception.txt",
+    "tests/pr1_host_facts.tsv",
 }
+RUN_STATE_UNIQUE = 71
+RUN_STATE_SORTED_SHA = "0a122a52826bfdc9ad5fe0bf19f065e82f3d6b62f93e030282d9da549b7a9ac6"
+HOST_FACT_ROWS = 81
+HOST_FACT_SORTED_SHA = "729fce86eda85ab25420424917d008eb59e507bd7b4a570690ef0fdde609c6ac"
+_SCAN_SUFFIXES = {".md", ".txt", ".json", ".jsonl", ".py", ".yaml", ".yml", ".html", ".csv"}
 
 
 def _sha(text: str) -> str:
@@ -99,6 +105,17 @@ def _project(text: str) -> str:
         return "the private US corpus"
 
     return _SPAN.sub(repl, text)
+
+
+def _table_cell_attachment(source: str, current: str) -> bool:
+    """A deleted leading cell leaves its label on the next sentence.
+
+    Peeling that label in the splitter would also peel it off unchanged
+    cells whose must-survive hash includes the label.
+    """
+    return (
+        re.fullmatch(r"\| \*\*[^*]+\*\* \| " + re.escape(source), current) is not None
+    )
 
 
 def _name_only(original: str, replacement: str) -> bool:
@@ -162,25 +179,39 @@ def _git_text(rel: str) -> str:
     return subprocess.check_output(["git", "show", f"{BASE}:{rel}"], cwd=ROOT, text=True)
 
 
-def _hits(rel: str, text: str) -> list[str]:
+def _hit_rows(rel: str, text: str) -> list[tuple[str, int]]:
     found = []
     for lineno, line in enumerate(text.splitlines(), 1):
-        if zipscan.CORPUS_RE.search(line):
-            found.append(f"{rel}:{lineno}")
+        count = len(list(zipscan.CORPUS_RE.finditer(line)))
+        if count:
+            found.append((f"{rel}:{lineno}", count))
     return found
 
 
-def _tree_hits() -> set[str]:
+def _hits(rel: str, text: str) -> list[str]:
+    return [hit for hit, _count in _hit_rows(rel, text)]
+
+
+def _tree_hit_rows() -> list[tuple[str, int]]:
     skip = {".git", "dist", "__pycache__", ".venv"}
-    found: set[str] = set()
+    found: list[tuple[str, int]] = []
     for path in ROOT.rglob("*"):
         if not path.is_file() or any(part in skip for part in path.parts):
             continue
-        if path.suffix.lower() not in {".md", ".txt", ".json", ".jsonl", ".py", ".yaml", ".yml"}:
+        if path.suffix.lower() not in _SCAN_SUFFIXES:
             continue
         rel = path.relative_to(ROOT).as_posix()
-        found.update(_hits(rel, path.read_text(encoding="utf-8")))
+        found.extend(_hit_rows(rel, path.read_text(encoding="utf-8")))
     return found
+
+
+def _name_gate(rows: list[tuple[str, int]], baseline: set[str]) -> None:
+    found = {hit for hit, _count in rows}
+    if found != baseline:
+        raise AssertionError(sorted(found.symmetric_difference(baseline))[:8])
+    for hit, count in rows:
+        if count != 1:
+            raise AssertionError(f"{hit} has {count}")
 
 
 _B3_RUN_STATE = (
@@ -197,16 +228,17 @@ _FRIEDBERG = (
 )
 
 
-def _missing(bags: dict[str, set[str]], must: list[tuple[str, str]], rename: dict[str, str]) -> list[tuple[str, str]]:
+def _missing(
+    bags: dict[str, Counter[str]],
+    must: list[tuple[str, str, int]],
+    rename: dict[str, str],
+) -> list[tuple[str, str]]:
     missing = []
-    for scope, digest in must:
-        bag = bags.get(scope, set())
-        if digest in bag:
-            continue
-        replacement = rename.get(digest)
-        if replacement and replacement in bag:
-            continue
-        missing.append((scope, digest))
+    for scope, digest, count in must:
+        replacement = rename.get((scope, digest), digest)
+        have = bags.get(scope, Counter())[replacement]
+        if have < count:
+            missing.append((scope, digest))
     return missing
 
 
@@ -221,10 +253,12 @@ def _shipped_texts() -> list[tuple[str, str]]:
     for path in ROOT.rglob("*"):
         if not path.is_file() or any(part in skip for part in path.parts):
             continue
-        if path.suffix.lower() not in {".md", ".txt", ".json", ".jsonl", ".py", ".yaml", ".yml"}:
+        if path.suffix.lower() not in _SCAN_SUFFIXES:
             continue
         rel = path.relative_to(ROOT).as_posix()
-        if rel.endswith("evals.md"):
+        # Host-read archive is not a shipped pack. Main's own text, restored
+        # verbatim, still contains run-state sentences.
+        if rel.endswith("evals.md") or rel.startswith("docs/host-reads/"):
             continue
         found.append((rel, path.read_text(encoding="utf-8")))
     return found
@@ -251,10 +285,14 @@ class ApplyGatesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.map_rows = _read_tsv(ROOT / "tests" / "pr1_rename_map.tsv")[1:]
-        cls.rename = {row[3]: row[4] for row in cls.map_rows}
-        cls.must = [(row[0], row[1]) for row in _read_tsv(ROOT / "tests" / "pr1_must_survive.tsv")[1:]]
+        cls.rename = {(row[0], row[3]): row[4] for row in cls.map_rows}
+        cls.must = [
+            (row[0], row[1], int(row[2]))
+            for row in _read_tsv(ROOT / "tests" / "pr1_must_survive.tsv")[1:]
+        ]
         cls.baseline = set((ROOT / "tests" / "pr1_name_baseline.txt").read_text(encoding="utf-8").split())
-        cls.bags: dict[str, set[str]] = defaultdict(set)
+        cls.host_facts = _read_tsv(ROOT / "tests" / "pr1_host_facts.tsv")[1:]
+        cls.bags: dict[str, Counter[str]] = defaultdict(Counter)
         skip = {".git", "dist", "__pycache__", ".venv"}
         for path in ROOT.rglob("*"):
             if not path.is_file() or any(part in skip for part in path.parts):
@@ -264,35 +302,55 @@ class ApplyGatesTest(unittest.TestCase):
             rel = path.relative_to(ROOT).as_posix()
             text = path.read_text(encoding="utf-8")
             for sentence in _units(rel, text):
-                cls.bags[_scope(rel)].add(_sha(sentence))
+                cls.bags[_scope(rel)][_sha(sentence)] += 1
 
     def test_must_survive_per_scope(self) -> None:
         missing = _missing(self.bags, self.must, self.rename)
         self.assertEqual(missing, [])
 
     def test_never_bundle_keeps_main_hash_through_the_map(self) -> None:
-        self.assertEqual(self.rename[NEVER_BUNDLE], NEVER_BUNDLE_REPL)
+        self.assertEqual(self.rename[("root", NEVER_BUNDLE)], NEVER_BUNDLE_REPL)
         self.assertNotIn(NEVER_BUNDLE, self.bags["root"])
         self.assertIn(NEVER_BUNDLE_REPL, self.bags["root"])
 
     def test_drop_without_replacement_fails(self) -> None:
-        bags = {key: set(value) for key, value in self.bags.items()}
-        bags["root"].remove(NEVER_BUNDLE_REPL)
+        bags = {key: Counter(value) for key, value in self.bags.items()}
+        bags["root"][NEVER_BUNDLE_REPL] -= 1
         missing = _missing(bags, self.must, self.rename)
         self.assertIn(("root", NEVER_BUNDLE), missing)
 
     def test_drop_one_sentence_from_one_pack_fails_only_that_scope(self) -> None:
         chosen = None
-        for scope, digest in self.must:
-            if scope == "chatgpt-skill" and digest in self.bags["chatgpt-skill"] and digest in self.bags["root"]:
+        for scope, digest, count in self.must:
+            if (
+                scope == "chatgpt-skill"
+                and digest in self.bags["chatgpt-skill"]
+                and digest in self.bags["root"]
+                and self.bags["chatgpt-skill"][digest] >= count
+            ):
                 chosen = digest
                 break
         self.assertIsNotNone(chosen)
-        bags = {key: set(value) for key, value in self.bags.items()}
-        bags["chatgpt-skill"].remove(chosen)
+        bags = {key: Counter(value) for key, value in self.bags.items()}
+        del bags["chatgpt-skill"][chosen]
         missing = _missing(bags, self.must, self.rename)
         self.assertIn(("chatgpt-skill", chosen), missing)
         self.assertNotIn(("root", chosen), missing)
+
+    def test_dropping_one_copy_of_a_duplicated_sentence_fails(self) -> None:
+        chosen = None
+        for scope, digest, count in self.must:
+            replacement = self.rename.get((scope, digest), digest)
+            have = self.bags[scope][replacement]
+            if count >= 2 and have == count:
+                chosen = (scope, digest, replacement, count)
+                break
+        self.assertIsNotNone(chosen)
+        scope, digest, replacement, count = chosen
+        bags = {key: Counter(value) for key, value in self.bags.items()}
+        bags[scope][replacement] = count - 1
+        missing = _missing(bags, self.must, self.rename)
+        self.assertIn((scope, digest), missing)
 
     def test_name_only_and_rag_backticks_drop_as_one_swap(self) -> None:
         by_file: dict[str, str] = {}
@@ -302,6 +360,14 @@ class ApplyGatesTest(unittest.TestCase):
                 by_file[rel] = _git_text(rel)
             sentences = _units(rel, by_file[rel])
             source = next(sentence for sentence in sentences if _sha(sentence) == original)
+            current = (ROOT / rel).read_text(encoding="utf-8")
+            attached = next(
+                (sentence for sentence in _units(rel, current) if _sha(sentence) == replacement),
+                None,
+            )
+            if attached is not None and _table_cell_attachment(source, attached):
+                self.assertGreaterEqual(self.bags[scope][replacement], 1)
+                continue
             text = _project(source)
             self.assertTrue(_name_only(source, text), rel)
             self.assertEqual(_sha(text), replacement)
@@ -346,18 +412,34 @@ class ApplyGatesTest(unittest.TestCase):
             header,
             ["scope", "file", "line", "original_sha256", "replacement_sha256"],
         )
-        self.assertEqual(len(rows), 28)
+        self.assertEqual(len(rows), 30)
         for row in rows:
             self.assertEqual(len(row), 5)
             self.assertRegex(row[2], r"^[0-9]+$")
             self.assertRegex(row[3], r"^[0-9a-f]{64}$")
             self.assertRegex(row[4], r"^[0-9a-f]{64}$")
         must_header, *must_rows = _read_tsv(ROOT / "tests" / "pr1_must_survive.tsv")
-        self.assertEqual(must_header, ["scope", "sha256"])
+        self.assertEqual(must_header, ["scope", "sha256", "count"])
         for row in must_rows:
-            self.assertEqual(len(row), 2)
+            self.assertEqual(len(row), 3)
             self.assertNotRegex(row[0], r"\s")
             self.assertRegex(row[1], r"^[0-9a-f]{64}$")
+            self.assertRegex(row[2], r"^[1-9][0-9]*$")
+        host_path = ROOT / "tests" / "pr1_host_facts.tsv"
+        host_raw = host_path.read_text(encoding="utf-8")
+        self.assertIsNone(_PRIVATE.search(host_raw))
+        host_header, *host_rows = _read_tsv(host_path)
+        self.assertEqual(host_header, ["sha256", "destination"])
+        self.assertEqual(len(host_rows), HOST_FACT_ROWS)
+        self.assertEqual(
+            _sha("\n".join(sorted(row[0] for row in host_rows))),
+            HOST_FACT_SORTED_SHA,
+        )
+        for row in host_rows:
+            self.assertEqual(len(row), 2)
+            self.assertRegex(row[0], r"^[0-9a-f]{64}$")
+            self.assertTrue(row[1].startswith("docs/host-reads/"))
+            self.assertNotRegex(row[1], r"\s")
         removed_header, *removed_rows = _read_tsv(ROOT / "tests" / "pr1_removed_lines.tsv")
         self.assertEqual(removed_header, ["file", "line", "sha256", "tag"])
         for row in removed_rows:
@@ -372,14 +454,20 @@ class ApplyGatesTest(unittest.TestCase):
 
     def test_run_state_allowlist_stays_out_of_shipped_files(self) -> None:
         allow = _run_state_allowlist()
+        hashes = sorted(allow)
+        self.assertEqual(len(hashes), RUN_STATE_UNIQUE)
+        self.assertEqual(_sha("\n".join(hashes)), RUN_STATE_SORTED_SHA)
         self.assertEqual(_allowlist_hits(_shipped_texts(), allow), [])
-        old_hits = _allowlist_hits(_friedberg_at("13088a179186bf48439e095d165ba28846dc60ce"), allow)
+        old_hits = _allowlist_hits(_friedberg_at(BASE), allow)
         found = {digest for _rel, digest in old_hits}
         self.assertTrue(set(_B3_RUN_STATE) <= found)
-        self.assertEqual(len(old_hits), 15)
+        # Main still has the three friedberg sentences (5 copies each) plus one
+        # other allowlisted sentence, twice in each of the five copies.
+        self.assertEqual(sum(digest in set(_B3_RUN_STATE) for _rel, digest in old_hits), 15)
+        self.assertEqual(len(old_hits), 25)
 
     def test_no_growth_matches_baseline_and_plants_fail(self) -> None:
-        self.assertEqual(_tree_hits(), self.baseline)
+        _name_gate(_tree_hit_rows(), self.baseline)
         self.assertEqual(len(self.baseline), 15)
         for hit in self.baseline:
             self.assertRegex(hit, r"^\S+:\d+$")
@@ -393,6 +481,18 @@ class ApplyGatesTest(unittest.TestCase):
             planted = _hits(rel, slug + "\n")
             self.assertTrue(planted)
             self.assertTrue(set(planted) - self.baseline)
+
+    def test_second_private_name_on_a_baseline_line_fails(self) -> None:
+        rows = _tree_hit_rows()
+        hit = next(name for name, count in rows if count == 1)
+        rel, line = hit.rsplit(":", 1)
+        lines = (ROOT / rel).read_text(encoding="utf-8").splitlines()
+        lines[int(line) - 1] += " " + ("us" + _TAIL)
+        mutated = _hit_rows(rel, "\n".join(lines))
+        replaced = [row for row in rows if not row[0].startswith(rel + ":")]
+        replaced.extend(mutated)
+        with self.assertRaises(AssertionError):
+            _name_gate(replaced, self.baseline)
 
     def test_planted_zip_member_is_a_hard_failure(self) -> None:
         slug = "us" + _TAIL
@@ -491,7 +591,29 @@ class ApplyGatesTest(unittest.TestCase):
     def test_pin_exception_is_the_only_fixture_drop(self) -> None:
         pin, reason = (ROOT / "tests" / "pr1_pin_exception.txt").read_text(encoding="utf-8").split("\t", 1)
         self.assertIn("OK_LINE", reason)
-        self.assertNotIn(pin, {digest for _scope, digest in self.must})
+        self.assertNotIn(pin, {digest for _scope, digest, _count in self.must})
+
+    def test_rolling_dated_sections_stay_main_and_are_not_repeated(self) -> None:
+        current = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_bytes()
+        base = subprocess.check_output(
+            ["git", "show", f"{BASE}:docs/host-reads/ROLLING.md"],
+            cwd=ROOT,
+        )
+        self.assertTrue(current.startswith(base))
+        text = current.decode("utf-8")
+        for day in (19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30):
+            self.assertEqual(text.count(f"## 2026-11-{day:02d} "), 1)
+
+    def test_moved_host_facts_stay_and_a_missing_one_fails(self) -> None:
+        by_dest: dict[str, set[str]] = {}
+        for digest, dest in self.host_facts:
+            if dest not in by_dest:
+                text = (ROOT / dest).read_text(encoding="utf-8")
+                by_dest[dest] = {_sha(sentence) for sentence in _units(dest, text)}
+            self.assertIn(digest, by_dest[dest], dest)
+        digest, dest = self.host_facts[0]
+        by_dest[dest].remove(digest)
+        self.assertNotIn(digest, by_dest[dest])
         freshness = (ROOT / "tests" / "test_freshness.py").read_text(encoding="utf-8")
         self.assertIn("body 323 lines; 26 references; 281 evals", freshness)
         self.assertNotIn("body 499 lines", freshness)
