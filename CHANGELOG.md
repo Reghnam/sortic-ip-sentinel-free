@@ -16,7 +16,7 @@ Content notes and changelog notes go through a pull request. Rebase-merge that p
 
 ## [0.5.82-free] — 2026-11-30
 
-- Synthetic eval names, plain generic corpus labels, a headless file pointer, host-fact bullets caught anywhere in shipped content, a private corpus name as an error, and description phrases for the missed exposure categories.
+- Synthetic eval names, plain generic corpus labels, a headless file pointer, host-fact bullets caught anywhere in shipped content, and a private corpus name as an error.
 
 ## [0.5.81-free] — 2026-11-01
 
