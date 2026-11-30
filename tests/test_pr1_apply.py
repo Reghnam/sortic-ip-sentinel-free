@@ -85,6 +85,7 @@ ALLOWED_TEST_DIFFS = {
     "tests/test_run_evals.py",
     "tests/test_claim_rules.py",
     "tests/test_headless_pointer.py",
+    "tests/evals/activation_heldout_surfaces_v0.1.jsonl",
 }
 RUN_STATE_UNIQUE = 71
 RUN_STATE_SORTED_SHA = "0a122a52826bfdc9ad5fe0bf19f065e82f3d6b62f93e030282d9da549b7a9ac6"
