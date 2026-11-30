@@ -32,7 +32,7 @@ Export = `bot-template.json` plus these three surfaces. Strip secrets, internal 
 
 **Do not** invent a corpus URL. RAG is retrieve-only sidecar / offline fixtures (`references/public-corpus-rag.md`).
 
- Use this PR branch.
+Use this PR branch.
 
 ## Never in this pack
 

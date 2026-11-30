@@ -61,7 +61,7 @@ A screenshot of client correspondence into consumer Extra High is a **next-paste
 
 SDK / Agents `skills="all"` loads every discovered skill including untrusted marketplace ones — a **hop**. Prefer an exact name list. Scan before ship.
 
- Testers use this branch. Marketplace publish still Hold. Public AI-native webinar / Galaxy recording **attendance** is L0. Do not name firms or networks.
+Testers use this branch. Marketplace publish still Hold. Public AI-native webinar / Galaxy recording **attendance** is L0. Do not name firms or networks.
 
 AI crawler Search / Training / Agent toggles stay **L0**. **Disallow AI Training is not a vault** — search index is still public; a public page is still a disclosure. Standalone skills = ChatGPT desktop + Codex CLI/IDE; **Chat/Work web+mobile need a plugin** (Hold; do not invent `plugin.json` overnight).
 
@@ -134,7 +134,7 @@ A screenshot of client correspondence into consumer Extra High is a **next-paste
 
 SDK / Agents `skills="all"` loads every discovered skill including untrusted marketplace ones — a **hop**. Prefer an exact name list. Scan before ship.
 
- Testers use this branch. Marketplace publish still Hold. Public AI-native webinar / Galaxy recording **attendance** is L0. Do not name firms or networks.
+Testers use this branch. Marketplace publish still Hold. Public AI-native webinar / Galaxy recording **attendance** is L0. Do not name firms or networks.
 
 AI crawler Search / Training / Agent toggles stay **L0**. **Disallow AI Training is not a vault** — search index is still public; a public page is still a disclosure. Standalone skills = ChatGPT desktop + Codex CLI/IDE; **Chat/Work web+mobile need a plugin** (Hold; do not invent `plugin.json` overnight).
 

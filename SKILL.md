@@ -162,7 +162,7 @@ Hard rules for every deliverable (full list: `references/output-language-hygiene
 
 - **Owner-gated even at IP L3:** send, publish, pay, identity, live title/copy. Named recipient **and** action still required. Partner pre-reads stay unsent unless this turn names them.
 
- The mail after the done backup is a link, not a publish. Owner mail returned corpus status, not a host CLI.
+The mail after the done backup is a link, not a publish. Owner mail returned corpus status, not a host CLI.
 ## Progressive Disclosure & References
 Keep this SKILL.md lean. Load **one level deep** from SKILL.md only (do not nest). When the user selects a deliverable, read that file now and apply its structure exactly.
 
