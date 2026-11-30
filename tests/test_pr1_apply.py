@@ -183,6 +183,20 @@ def _tree_hits() -> set[str]:
     return found
 
 
+_B3_RUN_STATE = (
+    "ef7f49c1198227759b03b714c172c76396b51190a415f3017bdab94150bd73ba",
+    "ab8a384a6d906b43fbddb3b67e2aca979498c28b25a3a2c140754cc11860e7db",
+    "3e8a3f47c1774f32fe0c9af34aa7c333f32c40b1f7cd9f35524718400ebbfaef",
+)
+_FRIEDBERG = (
+    "references/friedberg-satya-hygiene.md",
+    "chatgpt-skill/references/friedberg-satya-hygiene.md",
+    "claude-skill/references/friedberg-satya-hygiene.md",
+    "cursor-skill/references/friedberg-satya-hygiene.md",
+    "grok-skill/references/friedberg-satya-hygiene.md",
+)
+
+
 def _missing(bags: dict[str, set[str]], must: list[tuple[str, str]], rename: dict[str, str]) -> list[tuple[str, str]]:
     missing = []
     for scope, digest in must:
@@ -194,6 +208,43 @@ def _missing(bags: dict[str, set[str]], must: list[tuple[str, str]], rename: dic
             continue
         missing.append((scope, digest))
     return missing
+
+
+def _run_state_allowlist() -> set[str]:
+    rows = _read_tsv(ROOT / "tests" / "pr1_removed_lines.tsv")[1:]
+    return {row[2] for row in rows if row[3] == "RUN-STATE"}
+
+
+def _shipped_texts() -> list[tuple[str, str]]:
+    skip = {".git", "dist", "__pycache__", ".venv", "tests"}
+    found: list[tuple[str, str]] = []
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or any(part in skip for part in path.parts):
+            continue
+        if path.suffix.lower() not in {".md", ".txt", ".json", ".jsonl", ".py", ".yaml", ".yml"}:
+            continue
+        rel = path.relative_to(ROOT).as_posix()
+        if rel.endswith("evals.md"):
+            continue
+        found.append((rel, path.read_text(encoding="utf-8")))
+    return found
+
+
+def _friedberg_at(commit: str) -> list[tuple[str, str]]:
+    return [
+        (rel, subprocess.check_output(["git", "show", f"{commit}:{rel}"], cwd=ROOT, text=True))
+        for rel in _FRIEDBERG
+    ]
+
+
+def _allowlist_hits(files: list[tuple[str, str]], allow: set[str]) -> list[tuple[str, str]]:
+    hits: list[tuple[str, str]] = []
+    for rel, text in files:
+        for sentence in _units(rel, text):
+            digest = _sha(sentence)
+            if digest in allow:
+                hits.append((rel, digest))
+    return hits
 
 
 class ApplyGatesTest(unittest.TestCase):
@@ -315,6 +366,17 @@ class ApplyGatesTest(unittest.TestCase):
             self.assertRegex(row[1], r"^[0-9]+$")
             self.assertRegex(row[2], r"^[0-9a-f]{64}$")
             self.assertIn(row[3], {"RUN-STATE", "PRIVACY"})
+        self.assertEqual(len(removed_rows), 302)
+        self.assertEqual(sum(row[3] == "RUN-STATE" for row in removed_rows), 300)
+        self.assertEqual(sum(row[3] == "PRIVACY" for row in removed_rows), 2)
+
+    def test_run_state_allowlist_stays_out_of_shipped_files(self) -> None:
+        allow = _run_state_allowlist()
+        self.assertEqual(_allowlist_hits(_shipped_texts(), allow), [])
+        old_hits = _allowlist_hits(_friedberg_at("13088a179186bf48439e095d165ba28846dc60ce"), allow)
+        found = {digest for _rel, digest in old_hits}
+        self.assertTrue(set(_B3_RUN_STATE) <= found)
+        self.assertEqual(len(old_hits), 15)
 
     def test_no_growth_matches_baseline_and_plants_fail(self) -> None:
         self.assertEqual(_tree_hits(), self.baseline)
@@ -385,7 +447,16 @@ class ApplyGatesTest(unittest.TestCase):
     def test_markup_and_verbatim_files(self) -> None:
         friedberg = (ROOT / "references" / "friedberg-satya-hygiene.md").read_text(encoding="utf-8").splitlines()
         base_friedberg = _git_text("references/friedberg-satya-hygiene.md").splitlines()
-        self.assertEqual(friedberg[167], base_friedberg[167])
+        self.assertEqual(friedberg[167], "-")
+        self.assertEqual(
+            sentence_split.split_sentences(friedberg[168]),
+            [
+                "11 automation chats are metadata + conversationId only.",
+                "Do not dump chat bodies into this public repo.",
+                "`chatroom_send` unavailable → NOTIFY_BLOCKED.",
+            ],
+        )
+        self.assertTrue(base_friedberg[167].startswith("- **"))
         current = (ROOT / "chatgpt-skill" / "agents" / "openai.yaml").read_text(encoding="utf-8").splitlines()
         base_yaml = _git_text("chatgpt-skill/agents/openai.yaml").splitlines()
         self.assertTrue(current[4].startswith('  default_prompt: "'))
