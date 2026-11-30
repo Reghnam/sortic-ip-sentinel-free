@@ -74,6 +74,7 @@ ALLOWED_TEST_DIFFS = {
     "tests/pr1_rename_map.tsv",
     "tests/pr1_must_survive.tsv",
     "tests/pr1_removed_lines.tsv",
+    "tests/pr3_deferred_removed_lines.tsv",
     "tests/pr1_name_baseline.txt",
     "tests/pr1_pin_exception.txt",
     "tests/pr1_host_facts.tsv",
@@ -172,7 +173,8 @@ def _units(rel: str, text: str) -> list[str]:
 
 def _read_tsv(path: Path) -> list[list[str]]:
     with path.open(encoding="utf-8", newline="") as handle:
-        return list(csv.reader(handle, delimiter="\t", quoting=csv.QUOTE_NONE, escapechar="\\"))
+        lines = [line for line in handle if line.strip() and not line.startswith("#")]
+    return list(csv.reader(lines, delimiter="\t", quoting=csv.QUOTE_NONE, escapechar="\\"))
 
 
 def _git_text(rel: str) -> str:
@@ -243,8 +245,12 @@ def _missing(
 
 
 def _run_state_allowlist() -> set[str]:
-    rows = _read_tsv(ROOT / "tests" / "pr1_removed_lines.tsv")[1:]
-    return {row[2] for row in rows if row[3] == "RUN-STATE"}
+    found: set[str] = set()
+    for name in ("pr1_removed_lines.tsv", "pr3_deferred_removed_lines.tsv"):
+        for row in _read_tsv(ROOT / "tests" / name)[1:]:
+            if row[3] == "RUN-STATE":
+                found.add(row[2])
+    return found
 
 
 def _shipped_texts() -> list[tuple[str, str]]:
@@ -448,9 +454,22 @@ class ApplyGatesTest(unittest.TestCase):
             self.assertRegex(row[1], r"^[0-9]+$")
             self.assertRegex(row[2], r"^[0-9a-f]{64}$")
             self.assertIn(row[3], {"RUN-STATE", "PRIVACY"})
-        self.assertEqual(len(removed_rows), 302)
-        self.assertEqual(sum(row[3] == "RUN-STATE" for row in removed_rows), 300)
+        self.assertEqual(len(removed_rows), 284)
+        self.assertEqual(sum(row[3] == "RUN-STATE" for row in removed_rows), 282)
         self.assertEqual(sum(row[3] == "PRIVACY" for row in removed_rows), 2)
+        deferred_path = ROOT / "tests" / "pr3_deferred_removed_lines.tsv"
+        deferred_raw = deferred_path.read_text(encoding="utf-8")
+        self.assertTrue(deferred_raw.startswith("# Deletion deferred to PR3 (CyberSec C14).\n"))
+        self.assertIsNone(_PRIVATE.search(deferred_raw))
+        deferred_header, *deferred_rows = _read_tsv(deferred_path)
+        self.assertEqual(deferred_header, ["file", "line", "sha256", "tag"])
+        self.assertEqual(len(deferred_rows), 18)
+        for row in deferred_rows:
+            self.assertEqual(len(row), 4)
+            self.assertEqual(row[0], "docs/host-reads/ROLLING.md")
+            self.assertRegex(row[1], r"^[0-9]+$")
+            self.assertRegex(row[2], r"^[0-9a-f]{64}$")
+            self.assertEqual(row[3], "RUN-STATE")
 
     def test_run_state_allowlist_stays_out_of_shipped_files(self) -> None:
         allow = _run_state_allowlist()
@@ -465,6 +484,27 @@ class ApplyGatesTest(unittest.TestCase):
         # other allowlisted sentence, twice in each of the five copies.
         self.assertEqual(sum(digest in set(_B3_RUN_STATE) for _rel, digest in old_hits), 15)
         self.assertEqual(len(old_hits), 25)
+
+    def test_removed_rows_are_gone_and_deferred_rows_stay_in_rolling(self) -> None:
+        removed = _read_tsv(ROOT / "tests" / "pr1_removed_lines.tsv")[1:]
+        deferred = _read_tsv(ROOT / "tests" / "pr3_deferred_removed_lines.tsv")[1:]
+        self.assertEqual(len(removed), 284)
+        self.assertEqual(len(deferred), 18)
+        by_file: dict[str, set[str]] = {}
+        for rel, _line, digest, _tag in removed:
+            if rel not in by_file:
+                by_file[rel] = {_sha(sentence) for sentence in _units(rel, (ROOT / rel).read_text(encoding="utf-8"))}
+            self.assertNotIn(digest, by_file[rel], rel)
+        rolling = {
+            _sha(sentence)
+            for sentence in _units(
+                "docs/host-reads/ROLLING.md",
+                (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8"),
+            )
+        }
+        for rel, _line, digest, _tag in deferred:
+            self.assertEqual(rel, "docs/host-reads/ROLLING.md")
+            self.assertIn(digest, rolling)
 
     def test_no_growth_matches_baseline_and_plants_fail(self) -> None:
         _name_gate(_tree_hit_rows(), self.baseline)
