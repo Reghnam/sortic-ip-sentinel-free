@@ -761,11 +761,15 @@ class ApplyGatesTest(unittest.TestCase):
     def test_markup_and_verbatim_files(self) -> None:
         friedberg = (ROOT / "references" / "friedberg-satya-hygiene.md").read_text(encoding="utf-8").splitlines()
         base_friedberg = _git_text("references/friedberg-satya-hygiene.md").splitlines()
-        self.assertEqual(friedberg[167], "-")
         self.assertEqual(
-            sentence_split.split_sentences(friedberg[168]),
+            friedberg[167],
+            "- 11 automation chats are metadata + conversationId only. Do not dump chat bodies into this public repo. `chatroom_send` unavailable → NOTIFY_BLOCKED.",
+        )
+        self.assertNotEqual(friedberg[167], "-")
+        self.assertEqual(
+            sentence_split.split_sentences(friedberg[167]),
             [
-                "11 automation chats are metadata + conversationId only.",
+                "- 11 automation chats are metadata + conversationId only.",
                 "Do not dump chat bodies into this public repo.",
                 "`chatroom_send` unavailable → NOTIFY_BLOCKED.",
             ],

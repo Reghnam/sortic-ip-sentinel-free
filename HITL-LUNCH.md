@@ -6,7 +6,7 @@
 
 Do not merge this PR from lunch. Do not email anyone. Do not invent payment processors or checkout flows.
 
-Exact needle phrases (hygiene scan):
+Exact needle phrases for the hygiene scan are listed below.
 Set skills=all is a hop. Testers must not use the mailed v0.5.25 HITL zip. explicit skill requirements still bind. user-level `~/.agents/skills/`. does not record microphone. package-as-plugin. every 10 minutes. writes behind approval. merged into skills. Copilot cloud. do-not-resend. npx skills add. Hook trust-review is a paste. Headless --bare is not a vault. --add-dir still loads skills. do not invent replacements. This skill does not file. trust is recorded against the hook's current hash. acceptEdits auto-approves. resume of a session .jsonl. SessionEnd hooks still run. per-project metrics. cold compute-spend pitch is L0. dangerously-bypass-hook-trust is not owner review. force-on is not consent. allow_managed_hooks_only is not owner review. headless page unchanged. extra hook roots are a hop. memory snapshot is not a transcript. hook-output spill is a paste. classifier review is not owner approval. do not chase with the current zip. platform-access forward is not this skill. mark-filing pre-read is not this skill.
 
 
