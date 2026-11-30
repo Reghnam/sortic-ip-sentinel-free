@@ -32,8 +32,7 @@ Detects “protect the IP”, investor demos, pilot showcases, fundraising decks
 - Provisional readiness checklists
 - Provenance & holdback audits
 - Screenshot-first of client correspondence into Extra High is a next-paste (Extra High ≠ vault)
-- SDK `skills=all` is a hop
-marketplace still Hold
+- SDK `skills=all` is a hop; marketplace still Hold
 - Standalone skills = ChatGPT desktop + Codex CLI/IDE; Chat/Work web+mobile need a plugin (Hold)
 - Office add-in (Word/Excel/PowerPoint) is a next-paste; custom GPT → plugin migrate is dual-surface Hold
 - Record & Replay / Teach-a-task (≤10 min, window content, no mic) is demonstration-to-skill; package-as-plugin is dual-surface; Scan Tools rescan-after-change is another method paste
