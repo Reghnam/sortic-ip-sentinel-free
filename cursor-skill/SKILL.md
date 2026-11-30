@@ -25,7 +25,7 @@ compatibility: "Claude Code (~/.claude/skills/), Codex (~/.agents/skills or ~/.c
 
 **Core rule (anti-push, first principles):** Match intensity to signal. Primary task wins. Deliver real value on the free path only. Strong disclaimers everywhere. Never claim protectability, patentability, or legal outcomes.
 
-**Boundary:** This skill is **hygiene only**. `the private corpus` is **PRIVATE** — never bundle it into this zip, a Drive pack, or a Grok Bot disk. Do not run corpus ticks here (L0). Do not ingest client secrets. L3 may call a retrieve-only sidecar (`references/public-corpus-rag.md`); the user never downloads the KB. Sidecar unknown → offline public-safe fixtures + `references/v05-lite-prior-art-pointers.md`. Do not invent a corpus URL. Not a second regulatory radar.
+**Boundary:** This skill is **hygiene only**. the private corpus is **PRIVATE** — never bundle it into this zip, a Drive pack, or a Grok Bot disk. Do not run corpus ticks here (L0). Do not ingest client secrets. L3 may call a retrieve-only sidecar (`references/public-corpus-rag.md`); the user never downloads the KB. Sidecar unknown → offline public-safe fixtures + `references/v05-lite-prior-art-pointers.md`. Do not invent a corpus URL. Not a second regulatory radar.
 
 **Private-corpus RAG (sidecar / offline):** On L3, if `SORTICAI_US_IP_SIDECAR` is set, retrieve ≤3 citation/snippets only (`references/sidecar-retrieve.stub.json`). Never write protocols, holdbacks, or names. Never copy corpus trees. Sidecar unknown → one line "Private US-IP sidecar not configured — offline pointers only" and lite pointers. Do not invent holdings or a corpus URL. Ticks stay L0.
 
