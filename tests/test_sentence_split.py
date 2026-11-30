@@ -143,8 +143,13 @@ class SentenceSplitTests(unittest.TestCase):
                 "A missing 30 Oct tag is not a new policy.",
             ],
         )
+        self.assertEqual(
+            sentence_split.split_sentences("No. A missing tag is not a new policy."),
+            ["No.", "A missing tag is not a new policy."],
+        )
         for text in (
             "No. 5 is the item.",
+            "No. further detail stays in this note.",
             "dated 23 Nov. release stays the recorded line.",
             "Pin v1.0.89 (17 Nov.) in the note.",
         ):
@@ -165,10 +170,10 @@ class SentenceSplitTests(unittest.TestCase):
             'No release dated 19 Oct. A bug-fix-only line is not a new policy.',
             'No release dated 20 Oct. A scheduling note after the last tip is not a skill update.',
             'No release dated 30 Oct. Do not copy a model name.',
-            'No david@ mail dated 28, 29, or 30 Oct. A sales-rep link is not a skill note.',
+            'No note dated 28, 29, or 30 Oct. A later link is not a skill note.',
             'No release dated 30 Oct. No release dated 31 Oct. A status-watch page that repeats that number is not a new CLI.',
             'The generated page dates that lead 31 Oct. Do not invent a date on the raw heading.',
-            'No david@ skill note dated 31 Oct. Seeing the sales-rep link again is not a new publish.',
+            'No note dated 31 Oct. Seeing the same link again is not a new publish.',
             'No release dated 1 Nov. Commits on main after that tag are not a new CLI.',
             'The rows above that badge are prereleases, including alphas published 9 Nov. An alpha published after the Latest date is not a 10 Nov stable CLI.',
             'No release dated 11 Nov. A second read of the same Latest is not a new binary.',

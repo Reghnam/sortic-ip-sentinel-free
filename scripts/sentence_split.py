@@ -32,7 +32,6 @@ _ABBREVIATIONS = (
     "Jr",
     "Sr",
     "St",
-    "No",
     "Fig",
     "approx",
     "cf",
