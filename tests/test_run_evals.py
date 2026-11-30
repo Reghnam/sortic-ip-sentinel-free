@@ -384,6 +384,22 @@ class RunEvalTests(unittest.TestCase):
         self.assertIn("recall: caught=", held)
         self.assertIn("report-only", held)
         self.assertNotIn("floor=", held)
+        surfaces = text.split(
+            "block: root tests/evals/activation_heldout_surfaces_v0.1.jsonl", 1
+        )[1]
+        surfaces = surfaces.split("block:", 1)[0]
+        self.assertIn("fixtures: 16", surfaces)
+        self.assertIn("levels gate: L0=8 L1=0 L2=8 L3=0", surfaces)
+        self.assertIn("summary: false-positive=0 missed-moment=8 excluded=0", surfaces)
+        self.assertIn("recall: caught=0 moments=8 report-only", surfaces)
+        self.assertNotIn("floor=", surfaces)
+        surfaces_claude = text.split(
+            "block: claude-description tests/evals/activation_heldout_surfaces_v0.1.jsonl",
+            1,
+        )[1]
+        surfaces_claude = surfaces_claude.split("block:", 1)[0]
+        self.assertIn("summary: false-positive=0 missed-moment=8 excluded=0", surfaces_claude)
+        self.assertIn("recall: caught=0 moments=8 report-only", surfaces_claude)
         completed = subprocess.run(
             [sys.executable, str(SCRIPT)],
             check=False,
