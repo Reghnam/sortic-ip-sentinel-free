@@ -95,3 +95,7 @@ Root `SKILL.md` + `references/` is the agentskills.io canonical pack (same behav
 - [ ] Scan before ship: third-party marketplace skills untrusted; inspect-before-attach
 
 **This is free procedural hygiene only. Not legal advice. No guarantees.**
+
+## Restored copies
+
+GitHub Latest is still **v2.1.332** dated 25 Nov.
