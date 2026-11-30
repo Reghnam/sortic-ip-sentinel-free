@@ -4,8 +4,9 @@
 A period, question mark, or exclamation mark ends a sentence only when it
 is outside an abbreviation, version number, decimal, file:line reference,
 URL, inline code span, list marker, or quoted span. Semicolons never end a
-sentence. A line whose trimmed text ends with an em dash and "decline" is
-one sentence, so a decline prompt stays verbatim.
+sentence. "No." and a month abbreviation end a sentence only when a space
+and a capital letter follow the period. A decline prompt stays one sentence
+when the decline marker ends it, including a trailing parenthetical.
 """
 
 from __future__ import annotations
@@ -38,6 +39,18 @@ _ABBREVIATIONS = (
     "viz",
     "Prof",
     "Gen",
+)
+
+# A decline prompt stays one sentence even when a parenthetical follows the marker.
+_DECLINE_END = re.compile(
+    r"(?:—|–)\s*\**decline\**\s*(?:\([^)]*\))?\s*\.?\s*$",
+    re.IGNORECASE,
+)
+
+# Month abbreviations and "No." are not boundaries by default.
+# They end a sentence only when the period is followed by a space and a capital.
+_MONTH_OR_NO = (
+    "No",
     "Jan",
     "Feb",
     "Mar",
@@ -51,8 +64,6 @@ _ABBREVIATIONS = (
     "Nov",
     "Dec",
 )
-
-_DECLINE_END = re.compile(r"(?:—|–)\s*\**decline\**\s*\.?\s*$", re.IGNORECASE)
 
 # Order matters. Earlier patterns hide spans that later patterns must not cut.
 # Quoted spans are masked by a linear scan. A regex with nested stars over a
@@ -75,6 +86,11 @@ _PROTECT: tuple[re.Pattern[str], ...] = (
     # 0.171.0, v1.0.89, 2.1.330, and plain decimals such as 3.14.
     re.compile(r"(?<![A-Za-z0-9])v?\d+\.\d+(?:\.\d+)*\+?", re.IGNORECASE),
     re.compile(r"\b(?:" + "|".join(re.escape(item) for item in _ABBREVIATIONS) + r")\."),
+    re.compile(
+        r"\b(?:"
+        + "|".join(re.escape(item) for item in _MONTH_OR_NO)
+        + r")\.(?!\s+[A-Z])"
+    ),
     re.compile(r"\bet al\."),
     # "1. " / "2. " at the start of a line or after whitespace. The marker
     # period is not the end of the previous sentence.
@@ -147,8 +163,10 @@ def _restore(text: str, tokens: list[str]) -> str:
 def split_sentences(text: str) -> list[str]:
     """Return the sentences in text, in order.
 
-    Whitespace-only input returns an empty list. A decline prompt that ends
-    the whole string is returned as that one string, trimmed.
+    Whitespace-only input returns an empty list. A decline prompt is returned
+    as that one string when the decline marker ends it, including a trailing
+    parenthetical. "No." and a month abbreviation end a sentence only when a
+    space and a capital letter follow the period.
     """
     if text is None:
         return []
