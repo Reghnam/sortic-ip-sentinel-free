@@ -71,7 +71,7 @@ class CorpusRuleTests(unittest.TestCase):
     def test_real_tree_warns_and_does_not_fail(self) -> None:
         errors, warnings = claim_rules.scan_corpus(ROOT, zipscan.CORPUS_RE)
         self.assertEqual(errors, [])
-        self.assertGreater(len(warnings), 0)
+        self.assertEqual(warnings, [])
         blob = "\n".join(errors + warnings)
         self.assertNotIn("scripts/check-hygiene.py", blob)
 

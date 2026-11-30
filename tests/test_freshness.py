@@ -133,7 +133,8 @@ class FreshnessTests(unittest.TestCase):
         self.assertNotIn("not set:", completed.stdout)
         self.assertIn("name patterns: skipped (no external file)", completed.stdout)
         self.assertIn("claim allow-list warnings:", completed.stdout)
-        self.assertIn("corpus legacy warnings:", completed.stdout)
+        self.assertNotIn("corpus legacy warnings:", completed.stdout)
+        self.assertNotIn("corpus-ref in ", completed.stdout)
 
     def test_cli_extra_pattern_does_not_print_the_match(self) -> None:
         token = "zzdummyfirm"
