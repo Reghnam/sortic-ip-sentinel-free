@@ -27,8 +27,8 @@
     "internal_urls",
     "corpus_paths",
     "api_keys",
-    "us-ip-law-ground-truth",
-    "eu-ip-law-ground-truth",
+    "the private US corpus",
+    "the private EU corpus",
     "sidecar_host",
     "live_publish_overnight"
   ]

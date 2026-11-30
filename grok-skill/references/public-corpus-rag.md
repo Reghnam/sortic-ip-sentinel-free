@@ -4,17 +4,17 @@
 
 `the private corpus` is **PRIVATE**. It is the source of truth for hourly US-IP curriculum. This free skill must **never** ship that tree.
 
-`Reghnam/eu-ip-law-ground-truth` is also **PRIVATE**. Same never-bundle rule. Do **not** invent a second sidecar or a second radar. Hourly curriculum ticks stay L0.
+the private EU corpus is also **PRIVATE**. Same never-bundle rule. Do **not** invent a second sidecar or a second radar. Hourly curriculum ticks stay L0.
 
 This skill may **retrieve** limited citation/snippet answers through a SorticAI-controlled **sidecar** on L3. The user **never downloads the KB**. It must never **ingest** client secrets, work-product, holdbacks, or private facts into that corpus. Curriculum ticks / DESIGN-PLAN / REPAIR-QUEUE stay L0 (Eval 5).
 
 ## Never bundle / never Bot disk
 
-Do **not** copy, zip, upload, or park `the private corpus` or `eu-ip-law-ground-truth` (or any private law dump) into:
+Do **not** copy, zip, upload, or park `the private corpus` or the private EU corpus (or any private law dump) into:
 
 - this public free skill zip (`chatgpt-skill/`, `claude-skill/`, `grok-skill/`, `cursor-skill/`)
 - a Grok Bot disk / Computer / share template
-- a Drive free pack (Sep-2 Drive zips are **stale** lunch sources — use this PR branch)
+- a Drive free pack
 - ChatGPT / Claude / Cursor uploads
 - marketplace Bot templates
 
@@ -87,3 +87,13 @@ POST limited keywords the **user already typed**. `max_snippets` ≤ 3. No bulk 
 Hourly corpus **maintenance** is a different job. This file is only the **use** contract for hygiene lookups. The free skill is an **offline / sidecar interface**, not a corpus distribution.
 
 **Disclaimer:** SorticAI IP Sentinel (free edition) is automated / skill-assisted procedural hygiene help only. It is **not legal advice** and carries **no guarantees**. Consult qualified IP counsel. Sources referenced (high-level summaries only): EPO Guidelines G-II 3.3.1, USPTO 2025 AI inventorship guidance, WIPO principles.
+## Rules moved from SKILL.md
+
+Moving corpus ownership is not a bundle.
+- **This skill is silent on its own development** (L0 META) and on corpus **ticks**.
+Do not invent a corpus URL.
+Never bundle the PRIVATE corpus; never park it on a Bot disk.
+Artifacts unchanged is not a new corpus.
+A failed freshness run is not a corpus publish and not a wipe of this pin.
+**Example L0:** "Add telemetry and privacy controls to the loop." / "Run the next US IP corpus curriculum tick." → Normal answer.
+**Example L3 private-corpus RAG:** "Protect the IP. Use the hourly US IP corpus for prior-art pointers." → stamp → sidecar retrieve-only if configured; else offline fixtures + "sidecar not configured"; never bundle/download the KB; do not invent a corpus URL → disclaimer.
