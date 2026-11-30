@@ -81,6 +81,7 @@ ALLOWED_TEST_DIFFS = {
     "tests/pr1_host_fact_hashes.tsv",
     "tests/pr1_host_fact_exceptions.tsv",
     "tests/pr1_restored_copies.tsv",
+    "tests/test_corpus_rule.py",
 }
 RUN_STATE_UNIQUE = 71
 RUN_STATE_SORTED_SHA = "0a122a52826bfdc9ad5fe0bf19f065e82f3d6b62f93e030282d9da549b7a9ac6"
@@ -683,14 +684,7 @@ class ApplyGatesTest(unittest.TestCase):
 
     def test_no_growth_matches_baseline_and_plants_fail(self) -> None:
         _name_gate(_tree_hit_rows(), self.baseline)
-        self.assertEqual(len(self.baseline), 15)
-        for hit in self.baseline:
-            self.assertRegex(hit, r"^\S+:\d+$")
-            self.assertTrue(
-                hit.endswith("classification-matrix.md:200")
-                or hit.endswith("evals.md:3054")
-                or hit.endswith("evals.md:3059")
-            )
+        self.assertEqual(self.baseline, set())
         slug = "eu" + _TAIL
         for rel in PLANT_SCOPES:
             planted = _hits(rel, slug + "\n")
@@ -699,11 +693,10 @@ class ApplyGatesTest(unittest.TestCase):
 
     def test_second_private_name_on_a_baseline_line_fails(self) -> None:
         rows = _tree_hit_rows()
-        hit = next(name for name, count in rows if count == 1)
-        rel, line = hit.rsplit(":", 1)
-        lines = (ROOT / rel).read_text(encoding="utf-8").splitlines()
-        lines[int(line) - 1] += " " + ("us" + _TAIL)
-        mutated = _hit_rows(rel, "\n".join(lines))
+        rel = "README.md"
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        mutated = _hit_rows(rel, text + "\n" + ("us" + _TAIL) + "\n")
+        self.assertTrue(mutated)
         replaced = [row for row in rows if not row[0].startswith(rel + ":")]
         replaced.extend(mutated)
         with self.assertRaises(AssertionError):
@@ -731,7 +724,8 @@ class ApplyGatesTest(unittest.TestCase):
             text=True,
         )
         self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
-        self.assertIn("WARNING corpus legacy", completed.stdout)
+        self.assertNotIn("WARNING corpus legacy", completed.stdout)
+        self.assertNotIn("corpus-ref in ", completed.stdout)
         self.assertIn("hygiene check OK:", completed.stdout)
 
     def test_decline_categories_stay_inline(self) -> None:
@@ -780,22 +774,24 @@ class ApplyGatesTest(unittest.TestCase):
         self.assertTrue(base_yaml[4].endswith('"'))
         matrix = (ROOT / "references" / "classification-matrix.md").read_text(encoding="utf-8").splitlines()
         base_matrix = _git_text("references/classification-matrix.md").splitlines()
-        self.assertEqual(matrix[199], base_matrix[199])
+        self.assertIsNone(zipscan.CORPUS_RE.search("\n".join(matrix)))
+        self.assertIn("example-eu-fixture", matrix[199])
+        self.assertNotEqual(matrix[199], base_matrix[199])
         for rel in (
             "references/evals.md",
             "chatgpt-skill/references/evals.md",
             "claude-skill/references/evals.md",
             "cursor-skill/references/evals.md",
             "grok-skill/references/evals.md",
+            "references/classification-matrix.md",
+            "chatgpt-skill/references/classification-matrix.md",
+            "claude-skill/references/classification-matrix.md",
+            "cursor-skill/references/classification-matrix.md",
+            "grok-skill/references/classification-matrix.md",
         ):
-            diff = subprocess.run(
-                ["git", "diff", "--exit-code", BASE, "--", rel],
-                cwd=ROOT,
-                check=False,
-                capture_output=True,
-                text=True,
-            )
-            self.assertEqual(diff.returncode, 0, rel)
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIsNone(zipscan.CORPUS_RE.search(text), rel)
+            self.assertIn("example-eu-fixture", text, rel)
         names = subprocess.check_output(
             ["git", "diff", "--name-only", BASE, "--", "tests"],
             cwd=ROOT,
