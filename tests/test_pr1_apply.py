@@ -717,7 +717,7 @@ class ApplyGatesTest(unittest.TestCase):
             result = zipscan.scan_zip(archive)
         self.assertTrue(any(item.startswith("corpus-ref:") for item in result.failures))
 
-    def test_cli_checker_stays_a_warning(self) -> None:
+    def test_cli_checker_passes_when_the_tree_is_clean(self) -> None:
         source = (ROOT / "scripts" / "check-hygiene.py").read_text(encoding="utf-8")
         self.assertIsNone(zipscan.CORPUS_RE.search(source))
         self.assertIn("the private US corpus", source)

@@ -1176,9 +1176,6 @@ def scan_corpus(root: Path, corpus_re: re.Pattern[str]) -> tuple[list[str], list
                 line_hits.append(lineno)
         if not line_hits:
             continue
-        if rel in LEGACY_CORPUS_FILES:
-            warnings.append(f"WARNING corpus legacy {rel} ({len(line_hits)})")
-        else:
-            for lineno in line_hits:
-                errors.append(f"corpus-ref in {rel}:{lineno}")
+        for lineno in line_hits:
+            errors.append(f"corpus-ref in {rel}:{lineno}")
     return errors, warnings
