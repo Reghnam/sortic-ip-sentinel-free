@@ -29,16 +29,14 @@ class CorpusRuleTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(warnings, [])
 
-    def test_legacy_file_warns(self) -> None:
+    def test_legacy_file_is_an_error(self) -> None:
         self.assertIn("SKILL.md", claim_rules.LEGACY_CORPUS_FILES)
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
             (root / "SKILL.md").write_text("see " + _needle("us") + "\n", encoding="utf-8")
             errors, warnings = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
-        self.assertEqual(errors, [])
-        self.assertEqual(len(warnings), 1)
-        self.assertIn("SKILL.md", warnings[0])
-        self.assertIn("(1)", warnings[0])
+        self.assertEqual(warnings, [])
+        self.assertTrue(any(error.startswith("corpus-ref in SKILL.md:1") for error in errors))
 
     def test_new_file_fails(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -68,7 +66,7 @@ class CorpusRuleTests(unittest.TestCase):
                 claim_rules.LEGACY_CORPUS_FILES,
             )
 
-    def test_real_tree_warns_and_does_not_fail(self) -> None:
+    def test_real_tree_has_no_corpus_refs(self) -> None:
         errors, warnings = claim_rules.scan_corpus(ROOT, zipscan.CORPUS_RE)
         self.assertEqual(errors, [])
         self.assertEqual(warnings, [])
