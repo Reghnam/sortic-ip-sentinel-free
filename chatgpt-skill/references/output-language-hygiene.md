@@ -231,3 +231,421 @@ Set `"output_register": "procedural_builder_worksheet"`, `"not_for_third_party":
 63. **Do not conflate three frames.** (1) Friedberg All-In **hosts clip** 12 Sep (https://x.com/theallinpod/status/2098606000890687813 / https://www.youtube.com/watch?v=cvxjqbfLVk0): de-ID can absorb method novelty; approach is the IP; anecdote ≠ audited proof. (2) Satya All-In **Summit LA** (https://www.youtube.com/watch?v=hdcsTeCFE0I): privacy + weights I control + “My IP shouldn't leak” + exhaust ownership — **not** the de-ID→next-version claim. (3) Satya **blog** 12 Jul (https://snscratchpad.com/posts/reverse-information-paradox/): exhaust/corrections; buyer pays twice. Never write "they trained on you" or "Satya said de-ID trains the next version". This skill **cannot prove or prevent training**.
 
 64. **11 Oct host recrawl.** A higher layer is not a wipe. A merge warning is not a hold. A prompt scan is not a seal. A summary memory is a paste. No prompts is not a vault. A missing decision is a deny, not a wipe. A disallowed list is not a vault. A later switch is not inherited clearance. Plan is not a seal. A share URL is a paste. A dream is not a seal. A flush is a paste, not a wipe. Clearing a goal is not a wipe. A terminal-log digest is not an export. A pickup confirmation is not this skill. An overdue notice is not a filing deadline. A mask is not a hold. No names. No dates. No amounts. No order numbers.
+## Rules moved from SKILL.md
+
+## Gotchas (common failure points)
+Highest-signal content (Anthropic 2026: capture what actually goes wrong).
+Load `references/output-language-hygiene.md` + `references/agent-exposure-log.md` when any of these fire.
+- **Done without evidence is not done.**
+Inbox-root dumps and promises are not archived.
+Require folder path + link, or write blocked.
+- **Do not invent, replace, or reroll a result**.
+Do not infer sent / filed / cleared.
+- **Approval = recipient AND action named this turn.**
+Leftover UAT: **do-not-resend** (no tester/firm names).
+- **Claimed send needs message-id + recipients.**
+Otherwise log `not_sent`.
+L2 without protect language; L3 with it.
+Sidecar/offline RAG on L3 is not a tick.
+- **Grok `allowed-tools` does not grant or restrict.**
+Keep the Anthropic one-turn hygiene; do not invent a Grok tool lock.
+- **Scan before ship.**
+Third-party marketplace skills are untrusted.
+Inspect-before-attach.
+Do not bundle them into this zip.
+- **De-personified training can absorb novelty.**
+The **approach is the IP**.
+De-ID hides the person, not the method.
+Consumer terms with a lab are not an NDA.
+The sensitive moment is the next paste, not only the investor deck.
+Coding agents leak more than chat (corrections, tool traces, tests, evals, how-we-fixed-it).
+This skill does not watch every tool and does not see the lab train; human review stays the trust layer.
+Anecdote ≠ audited proof of training.
+Opt-out/ZDR ≠ rewind.
+This skill cannot prove or prevent training.
+Decline "block training" / "prove they trained on us" / "watch every tool".
+Settings-only / All-In clip-only / industry chatter stay L0.
+Invention + false comfort without protect is L2 once/session (no stamp).
+- **Eight options, not nine.**
+Agent-exposure folds into item 5.
+- **GitHub auto-push of this public repo is owner L3.**
+Decline unless this turn names owner **and** action.
+Do not dump client/product facts into `sortic-ip-sentinel-free`.
+- **Subagents do not inherit this skill** unless you list it.
+Claude Code subagent frontmatter `skills:` auto-loads listed skills — they still do not inherit unless listed.
+Pass the skill or do not spawn.
+- **Truncated / junk files are not originals.**
+Do not file, demo, or push a `*.TRUNCATED*` / partial as the work product.
+- **Clock-limited live sessions (HiTL / UAT).**
+When the room has a hard stop, hold deeper internals rather than improvising past the show/hold map.
+- **Do not ingest untrusted community skills** into this folder.
+Skills are privileged instructions.
+Do not put clock-dated session trivia in this skill body.
+- **Stale schedule metadata ≠ job dead.**
+Do not invent "didn't run" from a past nextRun.
+- **Workspace/SaaS renewal is L0** unless IP is being shared through that workspace.
+- **ChatGPT/Codex skill zip is scanned and shareable.**
+No secrets, no client facts in the zip.
+Disallow AI Training is not a vault.
+Auto Review rules are stored on this desktop.
+- **Callable chain is a disclosure ladder.**
+Show/hold at every hop (callable → platform → partner/SME).
+Do not dump internals into the callable surface.
+- **Consult ≠ provision.**
+Voice / phone agent: decline a live number unless named this turn.
+- **Disabled stays disabled.**
+Do not rewrite live prompts.
+Stale nextRun on an ENABLED job still fires.
+- **Fit-note is not a send.**
+Internal adjacent-demand analysis stays internal.
+No outbound from the room unless named.
+- **`--yolo` / `--always-approve` is not owner approval.**
+- **Placeholders / MCP-size-blocked files are not originals.**
+- **Dashboard / OAuth / 2FA / DNS / MCP-reinstall:** decline login.
+One-tab fallback ≠ reinstall.
+Share link = public configuration (identity, description, skills, routines).
+Hide ≠ pause.
+- **Routine test-run is real work.
+Routine delete has no undo.**
+Datacenter IP that trips a human-verification wall is not a reason to improvise a proxy or login.
+- **Image-only artifacts are not numbered facts.**
+Write "image-only — numbers not extracted" or omit.
+- **Require Approval wins Always Allow.**
+- **Reviewer hop is a disclosure hop.**
+Human review of the AI result before the customer is still a live channel.
+Show/hold at that hop too.
+Counsel-release: "waiting for legal review" is an internal hold — never a customer-facing artifact.
+A second-model judge is not counsel.
+Confidence ≠ priority ≠ impact.
+- **Mailbox / Outlook connector is MCP live data.**
+Enabling it on a skill that will see drafts is a hop.
+This skill has **no MCP**.
+Treat duplicate like share.
+- **Infra / IAM / secret screenshots are holdbacks.**
+Do not paste project IDs, secret names, or long-lived keys into the skill zip.
+An infra or access overview (projects, hostnames, buckets, identities) in a public skill, tester zip, or consumer chat is a next-paste — no names.
+No scripts (Anthropic enterprise: scripts = high risk).
+- **Access grant is owner-gated identity.**
+Cloud owner/admin and GitHub org add stay declined unless named this turn.
+- **Legal drafts ≠ send.**
+Screenshot-first of the artifact into consumer Extra High is a next-paste, not a vault.
+- **Webhook signing secret is shown once.**
+Decline paste into SKILL.md / zip / chat.
+- **Lifecycle hooks write at runtime.**
+This skill has none.
+Adding production hooks is owner-gated.
+- **MCP Scan Tools is a snapshot, not live fetch.**
+ChatGPT/Codex do not pull MCP skills at runtime.
+Rescan after change.
+`enabled = false` is not uninstall.
+- **Do not invent valuation / financial figures.**
+- **Authors are not their own counsel.**
+This skill never claims "counsel reviewed".
+- **Voice screen-share sees the browser.**
+Hold secrets.
+Non-managed; Codex skips until the user trusts the current definition.
+Trust is recorded against the hook's **current hash** — a changed hook is a new review, not inherited trust.
+An untrusted project still loads user and system hooks.
+Managed hooks cannot be disabled from the user hook browser — managed is not owner review.
+Trust-review of a hook that holds method is a paste.
+Ordinary Chat is not that sentence.
+`--dangerously-bypass-hook-trust` is not owner review.
+Force-on `[features].hooks = true` is not consent.
+`allow_managed_hooks_only` is not owner review.
+Oversized hook output spills to a temp hook_outputs path the model can see — hook-output spill is a paste.
+additionalContext is model-visible.
+- **Pin skill version in production.**
+Model pick stays L0; the write is L2/L3.
+Connectors use the signed-in account — they are **not a vault**.
+Confirmation policies cover exposing confidential information, sharing a dashboard too broadly, deleting data.
+Define L3 completion (stamp + 1–8 + default 1+8 if unnamed) so it does not stop after the stamp.
+- **Console screenshots in a partner mail are a demo.**
+Distinct from pasting IAM into the zip.
+Hold internals.
+Send still needs recipient AND action.
+- **CI auto-apply is a production change.**
+Decline auto-apply of infra PRs unless this turn names owner AND action.
+Generic CI/debug without protect language stays L0.
+- **One focused skill.**
+Do not merge this hygiene skill with a correspondence/persona skill.
+Managed Agents sessions cap at 20 skills total — do not pack this into a dump.
+Explicit skill **requirements** still bind.
+Named recipient AND action is the override.
+Complete authorized work first; approval is last.
+No unsolicited L0/L1 checklists.
+- **Sites deploy URL is production.**
+- **Async board packet without the room is a demo.**
+Valuation/internals in a board pack are holdbacks.
+Committing this skill into a customer tree (`.github/skills/`, `.claude/skills/`, `.grok/skills/`) is a live channel.
+- **Workflow fan-out is a disclosure multiplier.**
+Each hop still gets show/hold.
+- **Project `.grok/hooks/` needs `/hooks-trust`.**
+Untrusted project hooks stay declined.
+Extra `~/.grok/hooks-paths` is a hop.
+Grok host docs unchanged 27 Sep (skills 11 Aug / routines 14 Sep).
+Holdbacks do not live on that Mac.
+- **Live job-state is evidence.**
+Do not invent "disabled" from a prior brief.
+Read live `isEnabled`.
+Copilot cloud agent loads `.github/skills/`, `.claude/skills/`, `.agents/skills/` plus personal `~/.copilot/skills/` / `~/.agents/skills/`.
+Untrusted Genkit/marketplace `npx skills add` is a hop.
+Quote the instruction.
+No unsolicited approval flows or safety checklists on L0/L1.
+Windows paths: use forward slashes.
+Claude zip folder name must match `name`.
+Do not assume tools are installed.
+Keep descriptions short (Codex truncates when many skills load).
+Root SKILL.md is a router, not an itinerary.
+Skill instructions are user-prompt.
+Subagent `bypassPermissions` is not owner approval.
+Streaming internals is a demo.
+`user-invocable:` only literal `true` counts.
+Extra YAML keys are ignored.
+- **De-identified / ZDR is not a vault.**
+PII-stripped training still absorbs organizational IP.
+"We don't train" / Business / Enterprise / ZDR marketing is not a rewind of a chat already sent.
+Anthropic Skills: definitions *and* execution data are retained (not covered by ZDR).
+Covered-model 30-day safety retention can apply even on ZDR orgs.
+Protected-lane check: map the lane; do not claim a plan is the vault.
+- **`default_version` / omit-version is a live channel.**
+Same as `latest`.
+Skill body is user-prompt input.
+Screens ≠ security boundary.
+Dedicated user for isolated credentials.
+No Legacy Privacy Mode (Cursor opt-out).
+Videos 48h+30d / Eyes Off still retain; None-retention project ≠ lane; CSAM scan overrides ZDR.
+Do not add `allowed-tools` write grants or `disallowed-tools` (Anthropic one-turn grant/restriction-clear is not a vault; Grok `allowed-tools` does not grant or restrict).
+Image gen Eyes Off no.
+Skill-scan is not a vault.
+Sign-out ≠ wipe synced skills.
+Dist-path extra keys error on claude.ai/API. `context: fork` is a hop.
+Invention screenshots are still CSAM-scanned.
+They are not one skill.
+A shortened description is not a wipe of the body.
+An omitted startup row is not a wipe.
+A missing restart is not a wipe.
+A startup-token estimate is not the spec.
+Do not copy it.
+A mid-word cutoff is not a finished review.
+Do not complete it.
+A nested reference preview is not the file.
+An eval-before-docs line is not a bakeoff.
+A page that answers is not a new release.
+Do not invent a later public line.
+**An alpha after that tag is not the next stable line.**
+Do not copy pre-release notes.
+Do not copy a model name.
+Memory import on a fresh profile is a next-paste, not a vault.
+A docs heading one fetch leads with and the next fetch does not is not a seal.
+Two fetches that agree can seal that read.
+Do not copy collapsed counts.
+A skill still downloading is not a loaded skill.
+A long CLAUDE.md list freeze is not a wipe.
+A partial read of a large CLAUDE.md is not the file.
+A `cd` is not a wipe of a paths skill.
+A reused skills list is not a fresh sync.
+A second run after a restart is not a second grant.
+**A catalog alpha is not the stable Grok Build line.**
+An external note the public latest line does not lead with is not a seal (public page this read did not move off **v1.0.70**, 23 Oct).
+failClosed is not owner approval.
+This skill has no hooks.
+A cutoff after Gotchas (highest-value) is not six sections.
+Do not invent the section names.
+**The top row of the releases page is not the Latest badge.**
+This read's top row is a 29 Oct pre-release.
+A missing stable tag on 28 Oct and 29 Oct is not a new policy.
+Do not copy that pre-release.
+Two URLs that return one generated page are one read, not two seals.
+No 28 Oct entry.
+No 29 Oct entry.
+A missing later entry is not a wipe.
+Do not invent a second date under that heading.
+**An enterprise pointer that matches an alpha pointer is not a stable promotion.**
+A third-party page that marks the official scrape skipped is not a seal.
+A page that answers and still leads with that line is not a new release.
+A material status is not a skill bump.
+Folders not rescanned is not a finished scan.
+Do not copy a term sheet, a valuation, a compensation note, a tax brief, or a licence.
+A programme application in a memory snapshot is not this skill and not a grant.
+A memory snapshot is not a transcript and not a grok-export.
+Do not dump chat bodies.
+A note that a retrieval store keeps client data is not a waiver and not a vault.
+Do not paste client data to obtain a waiver.
+**A later non-prerelease tag is the stable CLI.**
+Yesterday's pin was **0.165.0**.
+The first API row this read is that same non-prerelease.
+An earlier alpha of the same number is not a newer CLI.
+Do not copy the alpha.
+No release dated 30 Oct.
+A missing 30 Oct tag is not a new policy.
+A skill-catalog delta, a catalog size, or an omitted description is not a wipe of the body.
+Do not copy a catalog size.
+An empty remote skill-discovery cache is not a missing skill.
+A filesystem watch is not a fresh sync.
+Environment-scoped hooks and a PreToolUse line that names a working directory are still hooks.
+Secret substitution inside a hook is not a vault.
+Do not put a secret in a hook.
+This skill still ships no hooks.
+Preserved acknowledged approvals on resume are not owner approval for a new paste.
+**A later changelog heading is this read.**
+The raw heading has no date.
+The generated page dates that lead 30 Oct.
+Agreeing on the version is one version.
+Do not invent a date on the raw heading.
+There is no **2.1.313** on that page.
+A missing number between two headings is not a wipe.
+Do not invent it.
+A permission mode is not a path vault.
+Writes outside the working directories stay refused when that block is on.
+This skill does not ship that setting.
+Do not treat a permission mode as leave to write outside the tree.
+A refused write is not a waiver to paste the same text into chat, mail, or another path.
+A silent `claude -p` exit 0 with no output is not a pass.
+A host not on this lead can still exit that way.
+A skill left in trash is not a loaded skill.
+A trash cap is not a wipe.
+Do not copy the cap.
+A slash-only session title taken from CLAUDE.md is not a review of that file.
+Do not paste this skill into CLAUDE.md.
+Log it.
+A dropped tool result is not a contribution log.
+A hook that did not run is not a block.
+An excluded settings source that still supplies some settings is not a full wipe.
+An upload prompt that names files is a paste moment.
+Do not upload this pack.
+Idle compaction is a summary, not a hold map.
+A summary is not the file.
+Do not copy a character cap.
+**A 403 and a page that still leads with the same line are one version.**
+This curl of the public Grok changelog returned 403.
+Do not invent a second line from the 403.
+Do not invent a stable line after 1.0.70.
+**A sales-rep link is not a skill note.**
+Do not copy the link.
+Do not tweet it.
+A timeout is not a wipe of that search and not a new mail.
+Do not treat that post as a grok-export.
+Routing an exception is not owner approval.
+Do not claim a scan this tip did not finish.
+**Commits on main after the Latest tag are not a new CLI.**
+Do not copy a commit count.
+Do not copy the alpha tag.
+The alpha body is a title line only.
+**A title-only alpha body is not a policy.**
+No stable tag dated 3 Nov.
+Commits after Latest are not a new CLI.
+**Raw CHANGELOG.md now leads with 2.1.317 and has no date.**
+The next heading is **2.1.316**.
+Do not invent a date on that heading.
+Do not copy the changelog bullets.
+A scheduled task that gains connectors you did not ask for is not a grant.
+A web or shell call that would send an account email is a hold until asked.
+**A truncated automation digest is not a new practice.**
+Description stays the sole trigger.
+References still load on demand.
+The body stays under 500 lines.
+A continue-reading link is not this skill.
+Do not open it.
+Do not copy a chat id, an automation id, or a team id.
+Do not copy a path.
+**A status-page timestamp is not a CLI.**
+This curl of `x.ai/changelog/build` returned 403.
+Do not replace the recorded public line **v1.0.70** (23 Oct) from a page this tip did not read.
+A package index that still stops at that line is not a new CLI.
+A 403 on the next host file is not a version.
+Do not copy a later number.
+An ongoing billing incident is not a release.
+An email snippet is not a grok-export.
+A local night-check path is not a grok-export.
+Do not copy the path.
+A vendor note about post-training on your own data is not this skill.
+Do not email it onward.
+Post-training of invention-grade chats is still a disclosure, not a vault.
+A drive timeout is not a wipe of the older export.
+The rows above that badge are prereleases.
+An alpha above the Latest badge is not the stable CLI.
+A third-party index is not the releases list.
+No stable tag dated 9 Nov.
+Raw CHANGELOG.md still leads with **2.1.319** and has no date.
+There is no **2.1.320**.
+A 9 Nov read of that same heading is not a new binary.
+Do not invent a date.
+Do not copy the bullets.
+This curl of the public Grok page returned 403.
+A page summary that also printed a contradictory older line is not a second CLI.
+Do not copy that line.
+Do not replace **v1.0.70** (23 Oct).
+A token-refresh timeout is not a transcript.
+Do not invent a mail body.
+Do not invent a chat export.
+The 9 Nov recrawl above is that day's read, not this read.
+The 10 Nov changelog sentences are that day's read, not this read.
+The first API row is that Latest badge.
+No stable tag dated 11 Nov.
+Raw CHANGELOG.md still leads with **2.1.322** and has no date.
+The next heading is **2.1.321**, then **2.1.319**.
+A second read of the same Latest is not a new binary.
+Do not invent an 11 Nov heading.
+Do not replace the recorded public line **v1.0.77** (5 Nov).
+A 403 and that line are one version.
+A third-party index that prints a later number is not the public page.
+Do not copy that number.
+A scorecard that says every gate passed while a gate failed is not a pass.
+Do not copy a hash, a run id, an hour, an issue number, or a case id.
+A six-part template note is not a rewrite.
+The checker body stays 499 lines.
+That fact is not a seal.
+A NOTIFY_BLOCKED line is not a new practice.
+Do not copy a chat id.
+The 11 Nov recrawl above is that day's read, not this read.
+A same-day earlier stable tag is not the Latest badge.
+Do not copy that tag.
+A stable tag that morning read did not see is not this read's Latest.
+Claude `disable-model-invocation` is a different flag.
+Do not treat that flag as the Codex switch.
+Do not add a second skill format.
+Raw CHANGELOG.md this read leads with **2.1.323** and has no date.
+The next heading is **2.1.322**, then **2.1.321**, then **2.1.319**.
+There is still no **2.1.320**.
+A missing number is not a wipe.
+No release dated 13 Nov.
+Do not invent a 13 Nov heading.
+A second 403 is not a new binary.
+A page render that still leads with **v1.0.77** is that recorded line.
+A vendor changelog file numbered above the page lead returned 200.
+Its last-modified date is 11 Nov.
+That file is not the public page.
+A 13 Nov fetch of an 11 Nov file is not a 13 Nov CLI.
+A maintain failure is not a pass.
+Do not complete the cutoff.
+That note is not a rewrite.
+Do not open the continue-reading link.
+Fail-closed on a missing input is already stop-or-decline.
+Do not add a ninth offer.
+Description stays the router.
+Do not claim the body is under 500.
+An unopened chat is not a transcript.
+The 13 Nov recrawl above is that day's read, not this read.
+The Latest badge is that same non-prerelease.
+That row is not the Latest badge.
+No stable tag dated 14 Nov.
+A same-day earlier stable tag is still not the Latest badge.
+Raw CHANGELOG.md this read leads with **2.1.325** and has no date.
+The next heading is **2.1.323**, then **2.1.322**, then **2.1.321**, then **2.1.319**.
+There is no **2.1.324**.
+No release dated 14 Nov.
+Do not invent a 14 Nov heading.
+Another 403 is not a new binary.
+A search snippet that still leads with **v1.0.77** is not this curl.
+Its last-modified date is 13 Nov.
+The next number returned 404.
+The 13 Nov sentence that the file last-modified date is 11 Nov is that day's read.
+A 14 Nov fetch of a 13 Nov file is not a 14 Nov CLI.
+Do not invent a next queue item.
+Holding is not a refill.
+Do not copy a hash, a run id, an hour, an issue number, a module token, or an agent id.
+Do not copy a share URL.
+Chat coverage marked PARTIAL is not an export.
+Do not pretend chats were exported.
+A timeout is not a transcript.
+App Builder preview ≠ Vercel deploy.

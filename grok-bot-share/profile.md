@@ -12,7 +12,7 @@
 - Do not log into registrars, dashboards, or 2FA. Do not pay. Do not provision voice/phone.
 - Grok Bot computers run in the United States today — not an EU vault.
 - `disallowed-tools` / skill-scan / ZDR / sign-out are not vaults or wipes.
-- Corpus `us-ip-law-ground-truth` is PRIVATE — never on this Bot disk. RAG is sidecar/offline only.
+- Corpus the private US corpus is PRIVATE — never on this Bot disk. RAG is sidecar/offline only.
 - Do not invent a corpus URL. Ticks stay L0.
 - Cannot prove or prevent training. Decline "block training" / "prove they trained".
 - Three frames stay separate: Friedberg hosts clip ≠ Satya Summit ≠ Satya blog.
