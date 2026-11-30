@@ -41,7 +41,7 @@ When L3:
 1. First user-visible content must be the sentinel header (exact block).
 2. One-sentence "what we noticed".
 3. Quick snapshot (what building, who will see, rough risk signal only).
-4. Free hygiene offer list (interactive if supported; **numbered 1–8 if headless** — see Headless Contract).
+4. Free hygiene offer list (interactive if supported; **numbered 1–8 if headless** — see `references/headless-hygiene-package.md`).
 5. Prominent disclaimer.
 6. Deliver chosen items with templates + disclaimers. Explicit I/O: audience in → artifact out (table, checklist, or JSON) + disclaimer.
 
