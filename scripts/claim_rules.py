@@ -374,60 +374,6 @@ def _allow_index() -> dict[tuple[str, str, str], AllowEntry]:
 ALLOW_INDEX = _allow_index()
 
 
-# Files that already mention a private corpus repo. Filled from a matcher run.
-# Do not add files created by this tooling. scripts/check-hygiene.py is omitted.
-LEGACY_CORPUS_FILES: frozenset[str] = frozenset(
-    {
-        ".cursor/skills/README.md",
-        "CHANGELOG.md",
-        "HITL-LUNCH.md",
-        "LAUNCH.md",
-        "README.md",
-        "SKILL.md",
-        "chatgpt-skill/SKILL.md",
-        "chatgpt-skill/agents/openai.yaml",
-        "chatgpt-skill/references/classification-matrix.md",
-        "chatgpt-skill/references/evals.md",
-        "chatgpt-skill/references/output-language-hygiene.md",
-        "chatgpt-skill/references/public-corpus-rag.md",
-        "chatgpt-skill/references/sidecar-retrieve.stub.json",
-        "chatgpt-skill/references/v05-lite-prior-art-pointers.md",
-        "claude-skill/SKILL.md",
-        "claude-skill/references/classification-matrix.md",
-        "claude-skill/references/evals.md",
-        "claude-skill/references/output-language-hygiene.md",
-        "claude-skill/references/public-corpus-rag.md",
-        "claude-skill/references/sidecar-retrieve.stub.json",
-        "claude-skill/references/v05-lite-prior-art-pointers.md",
-        "cursor-skill/README.md",
-        "cursor-skill/SKILL.md",
-        "cursor-skill/references/classification-matrix.md",
-        "cursor-skill/references/evals.md",
-        "cursor-skill/references/output-language-hygiene.md",
-        "cursor-skill/references/public-corpus-rag.md",
-        "cursor-skill/references/sidecar-retrieve.stub.json",
-        "cursor-skill/references/v05-lite-prior-art-pointers.md",
-        "grok-bot-share/README.md",
-        "grok-bot-share/bot-template.json",
-        "grok-bot-share/profile.md",
-        "grok-bot-share/skills.md",
-        "grok-skill/SKILL.md",
-        "grok-skill/references/classification-matrix.md",
-        "grok-skill/references/evals.md",
-        "grok-skill/references/output-language-hygiene.md",
-        "grok-skill/references/public-corpus-rag.md",
-        "grok-skill/references/sidecar-retrieve.stub.json",
-        "grok-skill/references/v05-lite-prior-art-pointers.md",
-        "references/classification-matrix.md",
-        "references/evals.md",
-        "references/output-language-hygiene.md",
-        "references/public-corpus-rag.md",
-        "references/sidecar-retrieve.stub.json",
-        "references/v05-lite-prior-art-pointers.md",
-    }
-)
-
-
 def normalize_line(line: str) -> str:
     """Fold width, invisibles, emphasis, and a hyphen that joins two words."""
     line = unicodedata.normalize("NFKC", line)
@@ -1166,16 +1112,10 @@ def iter_repo_text(root: Path) -> list[tuple[str, str]]:
     return rows
 
 
-def scan_corpus(root: Path, corpus_re: re.Pattern[str]) -> tuple[list[str], list[str]]:
+def scan_corpus(root: Path, corpus_re: re.Pattern[str]) -> list[str]:
     errors: list[str] = []
-    warnings: list[str] = []
     for rel, text in iter_repo_text(root):
-        line_hits: list[int] = []
         for lineno, line in enumerate(text.splitlines(), 1):
             if corpus_re.search(line):
-                line_hits.append(lineno)
-        if not line_hits:
-            continue
-        for lineno in line_hits:
-            errors.append(f"corpus-ref in {rel}:{lineno}")
-    return errors, warnings
+                errors.append(f"corpus-ref in {rel}:{lineno}")
+    return errors

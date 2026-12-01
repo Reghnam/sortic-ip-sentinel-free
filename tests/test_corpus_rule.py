@@ -25,17 +25,14 @@ class CorpusRuleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
             (root / "notes.md").write_text("hello\n", encoding="utf-8")
-            errors, warnings = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
+            errors = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
         self.assertEqual(errors, [])
-        self.assertEqual(warnings, [])
 
     def test_legacy_file_is_an_error(self) -> None:
-        self.assertIn("SKILL.md", claim_rules.LEGACY_CORPUS_FILES)
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
             (root / "SKILL.md").write_text("see " + _needle("us") + "\n", encoding="utf-8")
-            errors, warnings = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
-        self.assertEqual(warnings, [])
+            errors = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
         self.assertTrue(any(error.startswith("corpus-ref in SKILL.md:1") for error in errors))
 
     def test_new_file_fails(self) -> None:
@@ -44,33 +41,30 @@ class CorpusRuleTests(unittest.TestCase):
             folder = root / "references"
             folder.mkdir()
             (folder / "sme-fund-window.json").write_text(_needle("eu") + "\n", encoding="utf-8")
-            errors, warnings = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
-        self.assertEqual(warnings, [])
+            errors = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
         self.assertTrue(
             any(error.startswith("corpus-ref in references/sme-fund-window.json:1") for error in errors)
         )
 
     def test_new_pointer_files_are_not_listed(self) -> None:
-        for name in (
-            "references/sme-fund-window.json",
-            "references/sme-fund-pointer-and-intake.md",
-            "scripts/claim_rules.py",
-            "scripts/check-hygiene.py",
-            ".github/workflows/sme-fund-freshness.yml",
-        ):
-            self.assertNotIn(name, claim_rules.LEGACY_CORPUS_FILES)
-        for pack in ("chatgpt-skill", "claude-skill", "grok-skill", "cursor-skill"):
-            self.assertNotIn(f"{pack}/references/sme-fund-window.json", claim_rules.LEGACY_CORPUS_FILES)
-            self.assertNotIn(
-                f"{pack}/references/sme-fund-pointer-and-intake.md",
-                claim_rules.LEGACY_CORPUS_FILES,
-            )
+        self.assertFalse(hasattr(claim_rules, "LEGACY_CORPUS_FILES"))
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            for name in (
+                "references/sme-fund-window.json",
+                "references/sme-fund-pointer-and-intake.md",
+            ):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(_needle("eu") + "\n", encoding="utf-8")
+            errors = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(all(error.startswith("corpus-ref in ") for error in errors))
 
     def test_real_tree_has_no_corpus_refs(self) -> None:
-        errors, warnings = claim_rules.scan_corpus(ROOT, zipscan.CORPUS_RE)
+        errors = claim_rules.scan_corpus(ROOT, zipscan.CORPUS_RE)
         self.assertEqual(errors, [])
-        self.assertEqual(warnings, [])
-        blob = "\n".join(errors + warnings)
+        blob = "\n".join(errors)
         self.assertNotIn("scripts/check-hygiene.py", blob)
 
 

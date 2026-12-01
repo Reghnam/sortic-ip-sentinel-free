@@ -3,8 +3,7 @@
 
 The filename deny list comes from HITL-LUNCH.md ("Do not put in the skill zip")
 plus the internal push note, key files, databases, and binaries.
-Corpus-repo mentions that already exist in the four packs are warnings.
-The same mention in any other zip member is a failure.
+A private corpus name in any zip member is a failure.
 """
 
 from __future__ import annotations
@@ -22,27 +21,6 @@ MAX_UNCOMPRESSED = 25 * 1024 * 1024
 # assembled below so this file does not need a single contiguous copy.
 _CORPUS_TAIL = "-ip-law-" + "ground-truth"
 CORPUS_RE = re.compile(r"(?i)\b(?:us|eu)" + re.escape(_CORPUS_TAIL) + r"\b")
-
-_COMMON_LEGACY = frozenset(
-    {
-        "SKILL.md",
-        "references/classification-matrix.md",
-        "references/evals.md",
-        "references/output-language-hygiene.md",
-        "references/public-corpus-rag.md",
-        "references/sidecar-retrieve.stub.json",
-        "references/v05-lite-prior-art-pointers.md",
-    }
-)
-
-# Pack-relative paths that already mention a private corpus repo.
-# Do not add paths for files created by this tooling.
-LEGACY_CORPUS_PATHS = {
-    "chatgpt-skill": _COMMON_LEGACY | {"agents/openai.yaml"},
-    "claude-skill": _COMMON_LEGACY,
-    "grok-skill": _COMMON_LEGACY,
-    "cursor-skill": _COMMON_LEGACY | {"README.md"},
-}
 
 _DB_EXT = (".db", ".sqlite", ".sqlite3", ".mdb")
 _BIN_EXT = (
@@ -242,12 +220,6 @@ class ScanResult:
         return total
 
 
-def legacy_paths_for(pack: str | None) -> set[str]:
-    if pack is None:
-        return set()
-    return set(LEGACY_CORPUS_PATHS.get(pack, ()))
-
-
 def _is_symlink(info: zipfile.ZipInfo) -> bool:
     mode = info.external_attr >> 16
     return (mode & 0o170000) == 0o120000
@@ -326,16 +298,6 @@ def _layout_errors(names: list[str], *, skill_folder: str | None = None) -> list
     return errors
 
 
-def _legacy_member(name: str, skill_folder: str | None) -> str:
-    """Map a nested Claude member back to the pack-relative legacy path."""
-    if not skill_folder:
-        return name
-    prefix = skill_folder + "/"
-    if name.startswith(prefix):
-        return name[len(prefix) :]
-    return name
-
-
 def _disallowed_emails(text: str) -> int:
     found = 0
     for match in _EMAIL_RE.finditer(text):
@@ -365,15 +327,12 @@ def _extra_pattern_numbers(text: str, patterns: list[re.Pattern[str]]) -> list[i
 def scan_zip(
     path: Path,
     *,
-    pack: str | None = None,
-    legacy_paths: set[str] | None = None,
     max_files: int = MAX_FILES,
     max_uncompressed: int = MAX_UNCOMPRESSED,
     extra_patterns: list[re.Pattern[str]] | None = None,
     skill_folder: str | None = None,
 ) -> ScanResult:
     result = ScanResult()
-    legacy = set(legacy_paths) if legacy_paths is not None else legacy_paths_for(pack)
     try:
         archive = zipfile.ZipFile(path)
     except (zipfile.BadZipFile, OSError):
@@ -455,11 +414,7 @@ def scan_zip(
             for number in _extra_pattern_numbers(text, list(extra_patterns or [])):
                 result.failures.append(f"extra-pattern #{number}: {name}")
             corpus_hits = CORPUS_RE.findall(text)
-            if not corpus_hits:
-                continue
-            if _legacy_member(name, skill_folder) in legacy:
-                result.warnings.append(f"{len(corpus_hits)} corpus legacy: {name}")
-            else:
+            if corpus_hits:
                 result.failures.append(f"corpus-ref: {name} ({len(corpus_hits)})")
     return result
 
@@ -473,8 +428,6 @@ def format_report(result: ScanResult) -> str:
         lines.append(f"FAIL {failure}")
     for warning in result.warnings:
         lines.append(f"WARNING {warning}")
-    if result.warnings:
-        lines.append(f"WARNING corpus legacy total: {result.warning_mentions}")
     if result.ok:
         lines.append("zip scan OK")
     else:
