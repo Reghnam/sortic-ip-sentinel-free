@@ -87,6 +87,8 @@ ALLOWED_TEST_DIFFS = {
     "tests/test_run_evals.py",
     "tests/test_claim_rules.py",
     "tests/test_headless_pointer.py",
+    "tests/test_share_links.py",
+    "tests/test_zipscan.py",
     "tests/evals/activation_heldout_surfaces_v0.1.jsonl",
 }
 RUN_STATE_UNIQUE = 71

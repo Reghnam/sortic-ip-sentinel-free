@@ -17,7 +17,7 @@ SCHEMA_ID = "sorticai.hygiene_package.v1"
 POINTER_KEY = "sme_fund_pointer"
 
 # Bytes of the package example fence. A later edition change updates this.
-SCHEMA_FENCE_SHA256 = "46c9fcc0224d48fca22f793c94a3602af5decc6eb448eb4e2f49d8e0c3141f2d"
+SCHEMA_FENCE_SHA256 = "55aeacbaa42be65cf8815107aa5d02e2cc09126b0c823b234075beaa19daf125"
 
 CANONICAL_KEYS = (
     "schema",

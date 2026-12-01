@@ -4,7 +4,7 @@ description: >
   Flags IP-sensitive moments before unreleased work leaves the builder's hands and offers free hygiene: a show/hold map, demo rules, a contribution log and a trade-secret checklist. Use when the user is about to show, share, send, publish or open up their own work: prepping an investor demo, pitch deck, screen-sharing a repo, recording a Loom or demo video, sending a deck or pre-read to an investor or partner, pushing a repo to public GitHub, making a preview or deploy public, open-sourcing code, writing a launch post, tweet, LinkedIn post or release notes, submitting a paper, abstract or conference talk, or going live on a stream. Also use when the user mentions a patent, trade secret, NDA, prior art or inventorship, or asks how to protect an idea, model, prompt, dataset or algorithm. One short tip unless asked for more. Stays quiet for routine coding, debugging, CI, config, telemetry, privacy settings or questions, edits to this skill and private internal work. Free; not legal advice.
 ---
 
-# SorticAI IP Sentinel — Free Edition (v0.5.82-free)
+# SorticAI IP Sentinel — Free Edition (v0.5.83-free)
 
 **Mission (plain):** At the exact moment builders (or their agents) create or prepare to expose valuable work, notice IP-sensitive signals and offer powerful, immediately usable free hygiene. Protection builds trust through staged, documented, human-centered process. AI assists the procedure. Humans conceive and decide. Not legal advice. No guarantees.
 
@@ -50,7 +50,7 @@ When L3:
 ```text
 +==============================================================================+
 |  S O R T I C A I   ·   FREE IP SENTINEL                                      |
-|  v0.5.82-free (portable)  ·  sorticai.com  ·  patched 2026-11-30              |
+|  v0.5.83-free (portable)  ·  sorticai.com  ·  patched 2026-12-01              |
 |  Skill activated  ·  IP-sensitive moment detected                            |
 +==============================================================================+
 ```
@@ -291,7 +291,7 @@ Keep this SKILL.md lean. Load **one level deep** from SKILL.md only (do not nest
 - Plain language for builders.
 - Numbered steps, tables for maps/logs/checklists, copy-paste ready text.
 - Every deliverable ends with disclaimer + "Sources referenced (high-level summaries only): EPO Guidelines G-II 3.3.1 (AI/ML technical effect), USPTO 2025 AI inventorship guidance (human conception), WIPO principles."
-- Version in header: v0.5.82-free. Headless: numbered options + default 1+8 if unnamed + JSON. Never block on UI.
+- Version in header: v0.5.83-free. Headless: numbered options + default 1+8 if unnamed + JSON. Never block on UI.
 - Builder-worksheet register (`references/output-language-hygiene.md`).
 
 ## Failure Recovery
@@ -319,7 +319,7 @@ Keep this SKILL.md lean. Load **one level deep** from SKILL.md only (do not nest
   - Cursor: `cursor-skill/` → project `.cursor/skills/sortic-ip-sentinel-free/`; Sync Skills is `~/.cursor/skills/` only; Custom Modes = pin skill.
   - Grok Bot share pack: `grok-bot-share/` (profile/skills/routines config only; do not publish live).
 - Test against `references/classification-matrix.md` and `references/evals.md` after any trigger change. Lunch HITL: `HITL-LUNCH.md`.
-- Keep disclaimers, plain labels, hygiene scope. No paid residue. Current version: **v0.5.82-free** (patched 2026-11-30). Description ≤1024. Claude YAML stays name+description only.
+- Keep disclaimers, plain labels, hygiene scope. No paid residue. Current version: **v0.5.83-free** (patched 2026-12-01). Description ≤1024. Claude YAML stays name+description only.
 
 **This skill is free hygiene assistance at creation time. File before you expose when it matters. Talk to counsel. Primary task wins.**
 *End of SKILL.md body. Load references/ files when a specific hygiene deliverable is chosen.*
