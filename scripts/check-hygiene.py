@@ -159,19 +159,33 @@ _EXTRA_SLOTS = {
 _EMPTY_CHECKPOINT = "Checkpoint (with )"
 
 
-def description_text(skill: Path) -> str:
-    text = skill.read_text(encoding="utf-8")
-    match = re.search(r"^description:\s*>\n((?:  .*\n)+)", text, re.M)
-    if not match:
-        raise SystemExit(f"{skill}: missing folded description")
-    return "\n".join(line[2:] for line in match.group(1).splitlines()).strip()
-
-
-def frontmatter_keys(skill: Path) -> list[str]:
+def _frontmatter_parts(skill: Path) -> tuple[str, str]:
     text = skill.read_text(encoding="utf-8")
     if not text.startswith("---\n"):
         raise SystemExit(f"{skill}: missing YAML frontmatter")
-    block = text.split("---\n", 2)[1]
+    parts = text.split("---\n", 2)
+    if len(parts) != 3:
+        raise SystemExit(f"{skill}: missing closing YAML frontmatter delimiter")
+    return parts[1], parts[2]
+
+
+def description_text(skill: Path) -> str:
+    block, _body = _frontmatter_parts(skill)
+    match = re.search(r"^description:\s*>-?\s*$", block, re.M)
+    if not match:
+        raise SystemExit(f"{skill}: missing folded description")
+    lines: list[str] = []
+    for line in block[match.end() :].lstrip("\n").splitlines():
+        if not line.startswith("  "):
+            break
+        lines.append(line[2:])
+    if not lines:
+        raise SystemExit(f"{skill}: missing folded description")
+    return "\n".join(lines).strip()
+
+
+def frontmatter_keys(skill: Path) -> list[str]:
+    block, _body = _frontmatter_parts(skill)
     keys = []
     for line in block.splitlines():
         if line and not line.startswith(" ") and ":" in line:
@@ -180,8 +194,8 @@ def frontmatter_keys(skill: Path) -> list[str]:
 
 
 def body_after_frontmatter(skill: Path) -> str:
-    text = skill.read_text(encoding="utf-8")
-    return text.split("---", 2)[2]
+    _block, body = _frontmatter_parts(skill)
+    return body
 
 
 def zip_edition(name: str) -> str | None:

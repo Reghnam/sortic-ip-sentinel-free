@@ -254,7 +254,7 @@ class RunEvalTests(unittest.TestCase):
         text = 'when-to-use: >-\n  Triggers: "  protect   the IP ", "PATENT", "patent".'
         self.assertEqual(
             RUN.folded_field(text, "when-to-use"),
-            'Triggers: "  protect   the IP ", "PATENT", "patent".',
+            'Triggers: " protect the IP ", "PATENT", "patent".',
         )
         self.assertEqual(RUN.parse_trigger_phrases(text), ["PATENT", "protect the IP"])
 

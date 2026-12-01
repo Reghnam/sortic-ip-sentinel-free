@@ -10,6 +10,7 @@ The same mention in any other zip member is a failure.
 from __future__ import annotations
 
 import re
+import unicodedata
 import zipfile
 import zlib
 from dataclasses import dataclass, field
@@ -390,7 +391,7 @@ def scan_zip(
                 result.failures.append(f"duplicate-name: {raw_name} ({counts[raw_name]})")
         folded: dict[str, list[str]] = {}
         for raw_name in counts:
-            key = raw_name.replace("\\", "/").casefold()
+            key = unicodedata.normalize("NFC", raw_name.replace("\\", "/")).casefold()
             folded.setdefault(key, []).append(raw_name)
         for names in folded.values():
             distinct = sorted(set(names))
@@ -442,7 +443,11 @@ def scan_zip(
             if b"\x00" in data:
                 result.failures.append(f"binary: {name}")
                 continue
-            text = data.decode("utf-8", "replace")
+            try:
+                text = data.decode("utf-8")
+            except UnicodeDecodeError:
+                result.failures.append(f"non-utf8: {name}")
+                continue
             if SECRET_RE.search(text):
                 result.failures.append(f"secret-token: {name}")
             result.failures.extend(text_leak_findings(name, text))

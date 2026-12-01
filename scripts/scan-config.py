@@ -9,11 +9,13 @@ result. It does not extend the defaults and it does not see the binary path.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import tomllib
 from pathlib import Path
 
 PREFIX = b"# This file has been auto-generated. Do not edit manually.\n"
+_PATHS_LIST = re.compile(r"^paths\s*=\s*\[")
 
 
 def extract_embedded_config(binary: bytes) -> bytes:
@@ -27,7 +29,11 @@ def extract_embedded_config(binary: bytes) -> bytes:
     if nul < 0:
         raise SystemExit("embedded config is not bounded")
     blob = region[:nul]
-    if blob.decode("utf-8").encode("utf-8") != blob:
+    try:
+        decoded = blob.decode("utf-8")
+    except UnicodeDecodeError:
+        raise SystemExit("embedded config is not utf-8") from None
+    if decoded.encode("utf-8") != blob:
         raise SystemExit("embedded config is not utf-8")
     return blob
 
@@ -38,17 +44,20 @@ def strip_global_paths(text: str) -> str:
     end = _next_table(lines, start + 1)
     begin = None
     for index in range(start, end):
-        if lines[index].strip() == "paths = [":
+        if _PATHS_LIST.match(lines[index].strip()):
             if begin is not None:
                 raise SystemExit("global table has more than one paths list")
             begin = index
     if begin is None:
         raise SystemExit("global paths list missing")
-    close = None
-    for index in range(begin + 1, end):
-        if lines[index].strip() == "]":
-            close = index
-            break
+    opening_line = lines[begin].strip()
+    after_open = opening_line.split("[", 1)[1]
+    close = begin if "]" in after_open else None
+    if close is None:
+        for index in range(begin + 1, end):
+            if lines[index].strip() == "]":
+                close = index
+                break
     if close is None:
         raise SystemExit("global paths list has no closer")
     return "".join(lines[:begin] + lines[close + 1 :])
@@ -80,13 +89,25 @@ def _next_table(lines: list[str], start: int) -> int:
 
 def _rule_path_lists(data: dict) -> list[list[str]]:
     found: list[list[str]] = []
-    for rule in data.get("rules", []):
+    rules = data.get("rules", [])
+    if not isinstance(rules, list) or not all(isinstance(rule, dict) for rule in rules):
+        raise SystemExit("config rules must be tables")
+    for rule in rules:
         groups = rule.get("allowlists") or []
+        if not isinstance(groups, list):
+            raise SystemExit("config rule allowlists must be tables")
         if isinstance(rule.get("allowlist"), dict):
             groups = [rule["allowlist"], *groups]
         for group in groups:
+            if not isinstance(group, dict):
+                raise SystemExit("config rule allowlists must be tables")
             if "paths" in group:
-                found.append(list(group["paths"]))
+                paths = group["paths"]
+                if not isinstance(paths, list) or not all(
+                    isinstance(path, str) for path in paths
+                ):
+                    raise SystemExit("config rule paths must be a list of strings")
+                found.append(list(paths))
     return found
 
 
@@ -106,9 +127,15 @@ def _require_stripped(original: str, stripped: str) -> None:
 
 
 def render_config(source: bytes) -> bytes:
-    text = source.decode("utf-8")
-    stripped = strip_global_paths(text)
-    _require_stripped(text, stripped)
+    try:
+        text = source.decode("utf-8")
+    except UnicodeDecodeError:
+        raise SystemExit("embedded config is not utf-8") from None
+    try:
+        stripped = strip_global_paths(text)
+        _require_stripped(text, stripped)
+    except tomllib.TOMLDecodeError:
+        raise SystemExit("embedded config is not valid TOML") from None
     return stripped.encode("utf-8")
 
 
@@ -118,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", required=True)
     args = parser.parse_args(argv)
     output = Path(args.output)
-    if output.name.startswith(".gitleaks"):
+    if output.name.casefold().startswith(".gitleaks"):
         raise SystemExit("refusing to write a guarded config name")
     if not output.parent.is_dir():
         raise SystemExit("scan config directory is missing")

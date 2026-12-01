@@ -98,7 +98,8 @@ _PROTECT: tuple[re.Pattern[str], ...] = (
     re.compile(r"(?<![\w.])\d{1,2}\.[ \t]+"),
 )
 
-_SPLIT = re.compile(r"(?<=[.!?])(?:[*_\"')\]]+)?(?:\s+|$)")
+_SENTENCE_MARKS = ".!?。！？"
+_SPLIT = re.compile(r"(?<=[.!?。！？])(?:[*_\"')\]]+)?(?:\s+|$)")
 _TOKEN = re.compile(r"\ue000(\d+)\ue001")
 
 
@@ -131,7 +132,7 @@ def _mask_quotes(text: str, tokens: list[str]) -> str:
             end = text.find(closer, i + 1)
             if end != -1 and "\n" not in text[i + 1 : end] and end - i <= 8000:
                 span = text[i : end + 1]
-                if ch == "`" or "." in span or "!" in span or "?" in span:
+                if ch == "`" or any(mark in span for mark in _SENTENCE_MARKS):
                     out.append(_put(tokens, span))
                     i = end + 1
                     continue
@@ -176,7 +177,11 @@ def split_sentences(text: str) -> list[str]:
         return [stripped]
 
     tokens: list[str] = []
-    masked = _mask_quotes(text, tokens)
+    # Reserve token-shaped private-use text from the input before creating our
+    # own placeholders. Otherwise a literal ``\ue0000\ue001`` is mistaken for
+    # an internal token and can index an empty token list during restoration.
+    masked = _mask(_TOKEN, text, tokens)
+    masked = _mask_quotes(masked, tokens)
     for pattern in _PROTECT:
         masked = _mask(pattern, masked, tokens)
 
