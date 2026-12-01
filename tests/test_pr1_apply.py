@@ -80,6 +80,7 @@ ALLOWED_TEST_DIFFS = {
     "tests/pr1_host_facts.tsv",
     "tests/pr1_host_fact_hashes.tsv",
     "tests/pr1_host_fact_exceptions.tsv",
+    "tests/pr1_dated_host_facts.tsv",
     "tests/pr1_restored_copies.tsv",
     "tests/test_corpus_rule.py",
     "tests/test_run_evals.py",
@@ -93,6 +94,8 @@ HOST_FACT_ROWS = 81
 HOST_FACT_SORTED_SHA = "dc630dbc57c4de82b7391c1cbb1e4245d111b8b19ac22af7d90cecd5a0b7e45a"
 HOST_FACT_HASH_ROWS = 127
 HOST_FACT_HASH_SORTED_SHA = "129757ec5d1c8eda7e50aeb65ca9f6c254a2c958a90d2ba2b26991749ac4c235"
+DATED_HOST_FACT_ROWS = 46
+DATED_HOST_FACT_SORTED_SHA = "54c4d58590a9b71ccb571366ffcbfd8b669c84920fb8891e44f08b6d785f83c6"
 _MOVED_HOST_FACTS = "## Moved from the skill body and other repo files on 2026-11-30. No read date recorded."
 _VERBATIM_COPIES = "## Verbatim copies kept until PR4 trim"
 _SCAN_SUFFIXES = {".md", ".txt", ".json", ".jsonl", ".py", ".yaml", ".yml", ".html", ".csv"}
@@ -437,24 +440,72 @@ def _main_bags() -> dict[str, Counter[str]]:
     return bags
 
 
+def _removed_only_hashes() -> set[str]:
+    """The 60 run-state hashes that were never deferred. Any later hit fails."""
+    return _run_state_allowlist() - _deferred_hashes()
+
+
+def _dated_host_fact_budget() -> Counter[str]:
+    rows = _read_tsv(ROOT / "tests" / "pr1_dated_host_facts.tsv")
+    if rows[0] != ["sha256", "count"]:
+        raise AssertionError(rows[0])
+    return Counter({row[0]: int(row[1]) for row in rows[1:]})
+
+
+def _rolling_parts(text: str) -> tuple[str, str]:
+    marker = "\n" + _MOVED_HOST_FACTS + "\n"
+    split_at = text.index(marker)
+    return text[:split_at], text[split_at:]
+
+
 def _host_fact_outside() -> list[tuple[str, int, str]]:
-    """Any HOST-FACT hash outside ROLLING.md, except the listed left-in-place lines."""
+    """HOST-FACT hits outside the pinned lines, including docs/host-reads.
+
+    The moved section may hold the moved host facts. The dated rolling read
+    may hold only the pinned counts. The 60 non-deferred run-state hashes
+    fail on any hit, in that tree and in the rest of the scan.
+    """
     hashes = set(_host_fact_hashes())
+    forbidden = _run_state_allowlist()
     allowed = _host_fact_exceptions()
+    budget = _dated_host_fact_budget()
+    seen_dated: Counter[str] = Counter()
     skip = {".git", "dist", "__pycache__", ".venv"}
     hits: list[tuple[str, int, str]] = []
+
+    def take(rel: str, lineno: int, sentence: str, *, dated: bool) -> None:
+        digest = _sha(sentence)
+        if digest in forbidden:
+            hits.append((rel, lineno, digest))
+            return
+        if digest not in hashes:
+            return
+        if dated:
+            seen_dated[digest] += 1
+            if seen_dated[digest] > budget[digest]:
+                hits.append((rel, lineno, digest))
+            return
+        if (rel, lineno, digest) not in allowed:
+            hits.append((rel, lineno, digest))
+
     for path in ROOT.rglob("*"):
         if not path.is_file() or any(part in skip for part in path.parts):
             continue
         if path.suffix.lower() not in _SCAN_SUFFIXES:
             continue
         rel = path.relative_to(ROOT).as_posix()
+        text = path.read_text(encoding="utf-8")
         if rel == "docs/host-reads/ROLLING.md":
+            dated, moved = _rolling_parts(text)
+            for lineno, sentence in _located_units(rel, dated):
+                take(rel, lineno, sentence, dated=True)
+            for lineno, sentence in _located_units(rel, moved):
+                digest = _sha(sentence)
+                if digest in forbidden:
+                    hits.append((rel, lineno, digest))
             continue
-        for lineno, sentence in _located_units(rel, path.read_text(encoding="utf-8")):
-            digest = _sha(sentence)
-            if digest in hashes and (rel, lineno, digest) not in allowed:
-                hits.append((rel, lineno, digest))
+        for lineno, sentence in _located_units(rel, text):
+            take(rel, lineno, sentence, dated=False)
     return hits
 
 
@@ -883,6 +934,8 @@ class ApplyGatesTest(unittest.TestCase):
         try:
             violations = _host_read_violations()
             self.assertTrue(any(item[2] == digest for item in violations), digest)
+            outside = _host_fact_outside()
+            self.assertTrue(any(item[2] == digest for item in outside), digest)
         finally:
             path.unlink()
 
@@ -910,6 +963,15 @@ class ApplyGatesTest(unittest.TestCase):
                 if line == lineno and _sha(sentence) == digest
             ]
             self.assertEqual(len(located), 1, digest)
+        removed_only = _removed_only_hashes()
+        self.assertEqual(len(removed_only), 60)
+        self.assertTrue(removed_only.isdisjoint(set(catalog)))
+        budget = _dated_host_fact_budget()
+        self.assertEqual(len(budget), DATED_HOST_FACT_ROWS)
+        serialized = "\n".join(f"{digest}\t{budget[digest]}" for digest in sorted(budget))
+        self.assertEqual(_sha(serialized), DATED_HOST_FACT_SORTED_SHA)
+        self.assertTrue(set(budget).isdisjoint(moved))
+        self.assertTrue(set(budget) <= set(catalog))
         self.assertEqual(_host_fact_outside(), [])
 
     def test_planted_host_fact_in_a_pack_reference_fails(self) -> None:
@@ -928,6 +990,24 @@ class ApplyGatesTest(unittest.TestCase):
             )
         finally:
             path.unlink()
+
+    def test_planted_host_fact_line_in_rolling_fails(self) -> None:
+        digest = self.host_facts[0][0]
+        path = ROOT / "docs" / "host-reads" / "ROLLING.md"
+        original = path.read_text(encoding="utf-8")
+        sentence = next(
+            item for item in _units("docs/host-reads/ROLLING.md", original) if _sha(item) == digest
+        )
+        dated, _moved = _rolling_parts(original)
+        path.write_text(dated + sentence + "\n" + original[len(dated) :], encoding="utf-8")
+        try:
+            violations = _host_fact_outside()
+            self.assertTrue(
+                any(item[0] == "docs/host-reads/ROLLING.md" and item[2] == digest for item in violations),
+                digest,
+            )
+        finally:
+            path.write_text(original, encoding="utf-8")
 
     def test_planted_host_fact_bullet_mid_hitl_fails(self) -> None:
         digest = self.host_facts[0][0]
