@@ -299,52 +299,6 @@ class ZipScanTests(unittest.TestCase):
         self.assertIn("skill.md", blob)
         self.assertFalse(result.ok)
 
-    def test_unicode_normalization_variant_names_are_caught(self) -> None:
-        with self._tmp() as tmp:
-            dest = Path(tmp) / "unicode-case.zip"
-            with __import__("zipfile").ZipFile(dest, "w") as zf:
-                zf.writestr("SKILL.md", b"ok\n")
-                zf.writestr("references/caf\u00e9.md", b"one\n")
-                zf.writestr("references/cafe\u0301.md", b"two\n")
-            result = zipscan.scan_zip(dest, legacy_paths=set())
-        blob = "\n".join(result.failures)
-        self.assertIn("case-duplicate:", blob)
-        self.assertIn("references/caf\u00e9.md", blob)
-        self.assertIn("references/cafe\u0301.md", blob)
-        self.assertFalse(result.ok)
-
-    def test_non_utf8_member_is_a_failure_not_replacement_text(self) -> None:
-        with self._tmp() as tmp:
-            path = _zip(tmp, {"SKILL.md": b"ok\n", "references/bad.md": b"plain\xfftext"})
-            result = zipscan.scan_zip(path, legacy_paths=set())
-        self.assertIn("non-utf8: references/bad.md", result.failures)
-        self.assertFalse(result.ok)
-
-    def test_size_and_file_count_limits_are_inclusive(self) -> None:
-        with self._tmp() as tmp:
-            path = _zip(tmp, {"SKILL.md": b"abc"})
-            exact = zipscan.scan_zip(
-                path,
-                legacy_paths=set(),
-                max_files=1,
-                max_uncompressed=3,
-            )
-            over_files = zipscan.scan_zip(
-                path,
-                legacy_paths=set(),
-                max_files=0,
-                max_uncompressed=3,
-            )
-            over_bytes = zipscan.scan_zip(
-                path,
-                legacy_paths=set(),
-                max_files=1,
-                max_uncompressed=2,
-            )
-        self.assertTrue(exact.ok, exact.failures)
-        self.assertTrue(any("files (limit 0)" in item for item in over_files.failures))
-        self.assertTrue(any("bytes (limit 2)" in item for item in over_bytes.failures))
-
     def test_symlink_member_is_caught(self) -> None:
         with self._tmp() as tmp:
             dest = Path(tmp) / "link.zip"

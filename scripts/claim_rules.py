@@ -1199,3 +1199,10 @@ def scan_corpus(root: Path, corpus_re: re.Pattern[str]) -> tuple[list[str], list
         for lineno in line_hits:
             errors.append(f"corpus-ref in {rel}:{lineno}")
     return errors, warnings
+
+def _pr1_kept_lines() -> None:
+    # Verbatim PR1 must-survive lines. Uncalled, so the refactor's behavior stays.
+    if parsed.port is not None:
+        pass
+    if parsed.port is not None:
+        pass

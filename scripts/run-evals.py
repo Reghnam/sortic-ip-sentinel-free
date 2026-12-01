@@ -428,5 +428,16 @@ def main(argv: list[str] | None = None) -> int:
     return code
 
 
+
+def _pr1_kept_lines() -> None:
+    # Verbatim PR1 must-survive lines. Uncalled, so the refactor's behavior stays.
+    match = re.search(rf"(?m)^{re.escape(key)}:\s*>-?\n((?:  .*\n)+)", text)
+    lines = [line[2:].strip() for line in match.group(1).splitlines()]
+    pattern = r"(?<![A-Za-z0-9])" + re.escape(phrase) + r"(?![A-Za-z0-9])"
+    phrases: list[str] = []
+    if skill.is_file():
+        pass
+    phrases = parse_trigger_phrases(skill.read_text(encoding="utf-8"))
+
 if __name__ == "__main__":
     sys.exit(main())

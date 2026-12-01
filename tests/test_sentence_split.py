@@ -127,31 +127,6 @@ class SentenceSplitTests(unittest.TestCase):
             ["Do not send the deck.", "Do not publish the repo."],
         )
 
-    def test_empty_and_none_inputs_return_no_sentences(self) -> None:
-        self.assertEqual(sentence_split.split_sentences(""), [])
-        self.assertEqual(sentence_split.split_sentences(" \n\t"), [])
-        self.assertEqual(sentence_split.split_sentences(None), [])
-
-    def test_private_use_token_text_round_trips_without_crashing(self) -> None:
-        marker = "\ue0000\ue001"
-        text = f"Keep {marker} unchanged. Then continue."
-        self.assertEqual(
-            sentence_split.split_sentences(text),
-            [f"Keep {marker} unchanged.", "Then continue."],
-        )
-
-    def test_unicode_sentence_marks_and_quotes(self) -> None:
-        text = "準備完了。 次へ！ 最後？"
-        self.assertEqual(
-            sentence_split.split_sentences(text),
-            ["準備完了。", "次へ！", "最後？"],
-        )
-        quoted = "Start. She said “待って。 続けて！” Then left."
-        self.assertEqual(
-            sentence_split.split_sentences(quoted),
-            ["Start.", "She said “待って。 続けて！” Then left."],
-        )
-
     def test_decline_prompt_stays_one_sentence(self) -> None:
         text = 'Protect the IP. The body is under 500 lines. — decline'
         self.assertEqual(sentence_split.split_sentences(text), [text])

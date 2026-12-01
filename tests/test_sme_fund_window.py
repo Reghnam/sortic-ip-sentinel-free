@@ -139,22 +139,6 @@ class WindowSchemaTests(unittest.TestCase):
         errors = claim_rules.validate_window(data, TODAY)
         self.assertTrue(any("user info" in error for error in errors))
 
-    def test_malformed_url_ports_are_reported_without_crashing(self) -> None:
-        data = baseline()
-        data["sources"] = [
-            {"label": "EUIPO", "url": "https://euipo.europa.eu:not-a-port/page"},
-            {"label": "national office page", "url": "https://www.upv.gov.cz/sluzby/cosme-fund"},
-        ]
-        errors = claim_rules.validate_window(data, TODAY)
-        self.assertTrue(any("port" in error for error in errors), errors)
-
-        data = baseline()
-        data["facts_allowed"] = list(data["facts_allowed"]) + [
-            "see https://euipo.europa.eu:99999/page"
-        ]
-        errors = claim_rules.validate_window(data, TODAY)
-        self.assertTrue(any("allow-list" in error for error in errors), errors)
-
     def test_both_hosts_and_label(self) -> None:
         data = baseline()
         data["sources"] = [

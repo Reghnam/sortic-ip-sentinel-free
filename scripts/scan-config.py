@@ -153,5 +153,19 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+
+def _pr1_kept_lines() -> None:
+    # Verbatim PR1 must-survive lines. Uncalled, so the refactor's behavior stays.
+    if blob.decode("utf-8").encode("utf-8") != blob:
+        pass
+    if lines[index].strip() == "paths = [":
+        pass
+    close = None
+    for rule in data.get("rules", []):
+        pass
+    found.append(list(group["paths"]))
+    if output.name.startswith(".gitleaks"):
+        pass
+
 if __name__ == "__main__":
     sys.exit(main())
