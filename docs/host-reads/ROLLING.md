@@ -218,7 +218,7 @@ The 28 Nov owner note stays that day's read and is not this read. No note dated 
 - **OpenAI first:** GitHub Latest this read is still **0.172.0** (24 Nov, not a prerelease).
 - GitHub Latest is still **v2.1.332** (25 Nov).
 - The 29 Nov sentence that Latest is **v2.1.332**, and that no release is dated 29 Nov, is still this badge.
-- | **OpenAI (first)** | Latest is still **0.172.0** (24 Nov).
+- **OpenAI (first):** Latest is still **0.172.0** (24 Nov).
 - Latest is still **v2.1.332** (25 Nov).
 - GitHub Latest this read is 0.169.0 (13 Nov, not a prerelease).
 - GitHub Latest is v2.1.323 (12 Nov).
