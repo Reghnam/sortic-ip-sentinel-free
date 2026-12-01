@@ -8,7 +8,7 @@ user-invocable: true
 disable-model-invocation: false
 argument-hint: run IP-sensitive moment | show/hold | hygiene JSON
 metadata:
-  short-description: "SorticAI Free IP Sentinel v0.5.83-free — 0.169.0 is the stable CLI"
+  short-description: "SorticAI Free IP Sentinel v0.5.83-free"
   version: "0.5.83-free"
   release: "2026-08-17"
   patched: "2026-12-01"
