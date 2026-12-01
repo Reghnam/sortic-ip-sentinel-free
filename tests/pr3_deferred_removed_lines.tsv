@@ -1,4 +1,4 @@
-# Deletion deferred to PR3 (CyberSec C14).
+# Deleted in PR3 (CyberSec C14). These rows must stay absent.
 file	line	sha256	tag
 docs/host-reads/ROLLING.md	17	66238b2d9e9cb0dc89e9c3f01aad47d354a432f49a3dd2d56cb914b1e43be730	RUN-STATE
 docs/host-reads/ROLLING.md	17	b3fc931bbca5df00a55a00dd29e15d4fd11a7ee3eb55b41806bd2cc9532d8a2c	RUN-STATE

@@ -350,19 +350,21 @@ def _deferred_hashes() -> set[str]:
     return {row[2] for row in _read_tsv(ROOT / "tests" / "pr3_deferred_removed_lines.tsv")[1:]}
 
 
-def _deferred_lines() -> dict[str, set[int]]:
-    found: dict[str, set[int]] = defaultdict(set)
-    for row in _read_tsv(ROOT / "tests" / "pr3_deferred_removed_lines.tsv")[1:]:
-        found[row[2]].add(int(row[1]))
-    return found
+def _drop_hashed_sentences(rel: str, text: str, hashes: set[str]) -> str:
+    """Drop sentences whose hash is listed. The sentence text comes from the file."""
+    seen: list[str] = []
+    for _lineno, sentence in _located_units(rel, text):
+        if _sha(sentence) in hashes and sentence not in seen:
+            seen.append(sentence)
+    for sentence in seen:
+        text = text.replace(sentence + " ", "")
+        text = text.replace(sentence, "")
+    return text
 
 
 def _host_read_violations() -> list[tuple[str, int, str]]:
-    """C15. Removed-only hashes stay out of docs/host-reads. Deferred hashes stay on their lines."""
+    """C15. Run-state allowlist hashes, including the deleted deferred rows, stay out of docs/host-reads."""
     allow = _run_state_allowlist()
-    deferred = _deferred_hashes()
-    removed_only = allow - deferred
-    allowed = _deferred_lines()
     violations: list[tuple[str, int, str]] = []
     folder = ROOT / "docs" / "host-reads"
     for path in folder.rglob("*"):
@@ -371,9 +373,7 @@ def _host_read_violations() -> list[tuple[str, int, str]]:
         rel = path.relative_to(ROOT).as_posix()
         for lineno, sentence in _located_units(rel, path.read_text(encoding="utf-8")):
             digest = _sha(sentence)
-            if digest in removed_only:
-                violations.append((rel, lineno, digest))
-            elif digest in deferred and (rel != "docs/host-reads/ROLLING.md" or lineno not in allowed[digest]):
+            if digest in allow:
                 violations.append((rel, lineno, digest))
     return violations
 
@@ -645,7 +645,9 @@ class ApplyGatesTest(unittest.TestCase):
         self.assertEqual(sum(row[3] == "PRIVACY" for row in removed_rows), 2)
         deferred_path = ROOT / "tests" / "pr3_deferred_removed_lines.tsv"
         deferred_raw = deferred_path.read_text(encoding="utf-8")
-        self.assertTrue(deferred_raw.startswith("# Deletion deferred to PR3 (CyberSec C14).\n"))
+        self.assertTrue(
+            deferred_raw.startswith("# Deleted in PR3 (CyberSec C14). These rows must stay absent.\n")
+        )
         self.assertIsNone(_PRIVATE.search(deferred_raw))
         deferred_header, *deferred_rows = _read_tsv(deferred_path)
         self.assertEqual(deferred_header, ["file", "line", "sha256", "tag"])
@@ -671,7 +673,7 @@ class ApplyGatesTest(unittest.TestCase):
         self.assertEqual(sum(digest in set(_B3_RUN_STATE) for _rel, digest in old_hits), 15)
         self.assertEqual(len(old_hits), 25)
 
-    def test_removed_rows_are_gone_and_deferred_rows_stay_in_rolling(self) -> None:
+    def test_removed_rows_are_gone_and_deferred_rows_are_gone(self) -> None:
         removed = _read_tsv(ROOT / "tests" / "pr1_removed_lines.tsv")[1:]
         deferred = _read_tsv(ROOT / "tests" / "pr3_deferred_removed_lines.tsv")[1:]
         self.assertEqual(len(removed), 284)
@@ -690,7 +692,8 @@ class ApplyGatesTest(unittest.TestCase):
         }
         for rel, _line, digest, _tag in deferred:
             self.assertEqual(rel, "docs/host-reads/ROLLING.md")
-            self.assertIn(digest, rolling)
+            self.assertNotIn(digest, rolling)
+            self.assertNotIn(digest, by_file.get(rel, set()))
 
     def test_no_growth_matches_baseline_and_plants_fail(self) -> None:
         _name_gate(_tree_hit_rows(), self.baseline)
@@ -819,13 +822,19 @@ class ApplyGatesTest(unittest.TestCase):
         self.assertNotIn(pin, {digest for _scope, digest, _count in self.must})
 
     def test_rolling_dated_sections_stay_main_and_are_not_repeated(self) -> None:
-        current = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_bytes()
+        current = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
         base = subprocess.check_output(
             ["git", "show", f"{BASE}:docs/host-reads/ROLLING.md"],
             cwd=ROOT,
+        ).decode("utf-8")
+        stripped = _drop_hashed_sentences(
+            "docs/host-reads/ROLLING.md",
+            base,
+            _deferred_hashes(),
         )
-        self.assertTrue(current.startswith(base))
-        text = current.decode("utf-8")
+        self.assertNotEqual(stripped, base)
+        self.assertTrue(current.startswith(stripped))
+        text = current
         for day in (19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30):
             self.assertEqual(text.count(f"## 2026-11-{day:02d} "), 1)
 
@@ -854,6 +863,14 @@ class ApplyGatesTest(unittest.TestCase):
         self.assertEqual(len(removed_only), 60)
         self.assertEqual(len(allow), RUN_STATE_UNIQUE)
         self.assertEqual(_host_read_violations(), [])
+        rolling = {
+            _sha(sentence)
+            for sentence in _units(
+                "docs/host-reads/ROLLING.md",
+                (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8"),
+            )
+        }
+        self.assertTrue(deferred.isdisjoint(rolling))
 
     def test_planted_removed_sentence_under_host_reads_fails(self) -> None:
         removed_only = _run_state_allowlist() - _deferred_hashes()
