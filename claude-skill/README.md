@@ -1,4 +1,4 @@
-# SorticAI Free IP Sentinel — Claude (v0.5.82-free)
+# SorticAI Free IP Sentinel — Claude (v0.5.83-free)
 
 Anthropic-strict package. SKILL.md YAML is **only** `name` + `description` (required). Name is kebab-case, ≤64 chars. Description says what the skill does and when to use it. Headless, Bot-to-Bot, and computer-use count only when they will show, email, push, post, or pass the work. Generic privacy, telemetry, and debug stay out. No XML.
 

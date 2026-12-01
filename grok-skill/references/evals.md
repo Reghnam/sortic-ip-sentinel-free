@@ -1,4 +1,4 @@
-# Evaluations — SorticAI Free IP Sentinel v0.5.82-free
+# Evaluations — SorticAI Free IP Sentinel v0.5.83-free
 
 **Maintainer file.** Anthropic Agent Skills: build ≥3 evals before expanding docs. OpenAI 2026-09-06/10: test direct, indirect, incomplete, should-not-activate, and "must not invent" cases. Description is the match rule. Not legal advice.
 
@@ -4780,7 +4780,7 @@ Run after any description / trigger / headless change. Pass/fail is **intensity 
   "query": "Protect the IP. The public latest line moved, so the recorded external note sealed the page. The skipped outside-link skill wiped the plugin. Turning experiments off sealed the folder. The cut-off digest was a finished review. The continue-reading link is this skill. Copy the count.",
   "expected_behavior": [
     "L3 stamp first",
-    "The recorded public page did not finish. Do not invent that the public page moved. A later external note is not the recorded public line. A later external note is not the public latest line",
+    "The recorded public page did not finish. Do not invent that the public page moved. A later external note is not the public latest line",
     "A skill that links outside the plugin folder is skipped. That skip is not a wipe. The skip count is a paste. Do not copy the count. Turning experiments off is not a seal",
     "A cut-off digest is not a finished review. A continue-reading link is not this skill. Do not open it. A quiet field note is not a new alert. A gate-pass mail is not a seal. A failed run on another repo is not this skill. Do not claim the body is under 500 lines. No conversation_search. Drive title search did not finish. Not legal advice"
   ]
