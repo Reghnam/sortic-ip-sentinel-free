@@ -108,6 +108,32 @@ class RunEvalTests(unittest.TestCase):
         self.assertIn("failed", text)
         self.assertNotIn("\nok", text)
 
+    def test_empty_fixture_file_fails_with_a_specific_error(self) -> None:
+        root = Path(tempfile.mkdtemp())
+        _write(root / "SKILL.md", SKILL)
+        _write(root / "tests" / "evals" / "empty.jsonl", " \n\t\n")
+        text, code = RUN.render(root)
+        self.assertEqual(code, 1)
+        self.assertIn("tests/evals/empty.jsonl: file has no fixtures", text)
+        self.assertTrue(text.endswith("failed"))
+
+    def test_non_utf8_fixture_fails_without_a_traceback(self) -> None:
+        root = Path(tempfile.mkdtemp())
+        _write(root / "SKILL.md", SKILL)
+        fixture = root / "tests" / "evals" / "bad.jsonl"
+        fixture.parent.mkdir(parents=True, exist_ok=True)
+        fixture.write_bytes(b"\xff\xfe\n")
+        text, code = RUN.render(root)
+        self.assertEqual(code, 1)
+        self.assertEqual(text, "error: tests/evals/bad.jsonl: file is not utf-8\nfailed")
+
+    def test_missing_fixture_directory_fails_cleanly(self) -> None:
+        root = Path(tempfile.mkdtemp())
+        _write(root / "SKILL.md", SKILL)
+        text, code = RUN.render(root)
+        self.assertEqual(code, 1)
+        self.assertEqual(text, "error: tests/evals has no jsonl fixtures\nfailed")
+
     def test_duplicate_ids_fail(self) -> None:
         root = Path(tempfile.mkdtemp())
         _write(root / "SKILL.md", SKILL)
@@ -223,6 +249,59 @@ class RunEvalTests(unittest.TestCase):
         self.assertNotIn("email", phrases)
         self.assertNotIn("show", phrases)
         self.assertNotIn("post", phrases)
+
+    def test_folded_fields_accept_strip_chomping_and_no_final_newline(self) -> None:
+        text = 'when-to-use: >-\n  Triggers: "  protect   the IP ", "PATENT", "patent".'
+        self.assertEqual(
+            RUN.folded_field(text, "when-to-use"),
+            'Triggers: "  protect   the IP ", "PATENT", "patent".',
+        )
+        self.assertEqual(RUN.parse_trigger_phrases(text), ["PATENT", "protect the IP"])
+
+    def test_phrase_boundaries_use_unicode_word_characters(self) -> None:
+        self.assertTrue(RUN.phrase_matches("¿Patent? Sí.", "patent"))
+        self.assertTrue(RUN.phrase_matches("pre-patent review", "patent"))
+        self.assertFalse(RUN.phrase_matches("patenté", "patent"))
+        self.assertFalse(RUN.phrase_matches("pre_patent_review", "patent"))
+
+    def test_missing_skill_and_empty_trigger_list_fail(self) -> None:
+        rows = [
+            _row("act-001", "L0", "debug"),
+            _row("act-002", "L1", "private"),
+            _row("act-003", "L2", "demo"),
+            _row("act-004", "L3", "protect"),
+        ]
+        root = Path(tempfile.mkdtemp())
+        _write(root / "tests" / "evals" / "cases.jsonl", _jsonl(rows))
+        text, code = RUN.render(root)
+        self.assertEqual(code, 1)
+        self.assertEqual(text, "error: SKILL.md is missing\nfailed")
+
+        _write(root / "SKILL.md", "---\nname: demo\n---\n# Demo\n")
+        text, code = RUN.render(root)
+        self.assertEqual(code, 1)
+        self.assertEqual(text, "error: SKILL.md has no trigger phrases\nfailed")
+
+    def test_non_utf8_skill_files_fail_cleanly(self) -> None:
+        rows = [
+            _row("act-001", "L0", "debug"),
+            _row("act-002", "L1", "private"),
+            _row("act-003", "L2", "protect the IP"),
+            _row("act-004", "L3", "patent"),
+        ]
+        root = self._tree(rows)
+        (root / "SKILL.md").write_bytes(b"\xff")
+        text, code = RUN.render(root)
+        self.assertEqual(code, 1)
+        self.assertEqual(text, "error: SKILL.md is not utf-8\nfailed")
+
+        _write(root / "SKILL.md", SKILL)
+        claude = root / "claude-skill" / "SKILL.md"
+        claude.parent.mkdir(parents=True, exist_ok=True)
+        claude.write_bytes(b"\xff")
+        text, code = RUN.render(root)
+        self.assertEqual(code, 1)
+        self.assertEqual(text, "error: claude-skill/SKILL.md is not utf-8\nfailed")
 
     def test_description_sentence_is_not_a_trigger_source(self) -> None:
         phrases = RUN.parse_trigger_phrases(SKILL)
@@ -469,6 +548,20 @@ class RunEvalTests(unittest.TestCase):
         self.assertEqual(code, 0, text)
         self.assertIn("recall: caught=2 moments=2 floor=21/25", text)
         self.assertTrue(text.endswith("ok"))
+
+    def test_recall_floor_uses_exact_boundary_arithmetic(self) -> None:
+        self.assertTrue(RUN.recall_meets_floor(21, 25, (21, 25)))
+        self.assertTrue(RUN.recall_meets_floor(42, 50, (21, 25)))
+        self.assertFalse(RUN.recall_meets_floor(20, 25, (21, 25)))
+        self.assertFalse(RUN.recall_meets_floor(83, 99, (21, 25)))
+
+    def test_empty_keyword_report_has_zero_scores(self) -> None:
+        lines, stats = RUN.keyword_report([], ["patent"])
+        self.assertEqual(lines, [])
+        self.assertEqual(
+            stats,
+            {"false_positive": 0, "missed": 0, "moments": 0, "caught": 0},
+        )
 
     def test_held_out_miss_is_report_only(self) -> None:
         text, code = self._gated(
