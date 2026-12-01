@@ -18,8 +18,6 @@ Content notes and changelog notes go through a pull request. Rebase-merge that p
 
 - Synthetic eval names, plain generic corpus labels, a headless file pointer, host-fact bullets caught anywhere in shipped content, and a private corpus name as an error.
 
-- 1 Dec content-only host read lives in docs/host-reads/ROLLING.md. No pin restamp. Not a pack change. Not an edition bump.
-
 ## [0.5.81-free] — 2026-11-01
 
 Prior 1 Nov absorb, after origin **v0.5.80-free** was already on main (a status-watch repeat is not a new CLI; the raw heading has no date; first-match is not the whole policy; a Read allow is not an upload grant; a host file the public Latest line does not lead with is not the CLI). This tip does not republish those. **No client / product / infra / firm / tester / counsel / counterparty names. No amounts. No plan names. No marks. No issue numbers. No gate tallies. No folder ids. No serials. No hostnames. No share URLs. No file numbers.** Marketplace still Hold. Do not add a second evals file.
@@ -2763,3 +2761,7 @@ Patched from SteerCo v2.4 / Future Solution Architecture, v05-suggestions, OpenA
 ## [0.5-free] — 2026-08-17
 
 - Initial public portable edition: L0–L3 activation, free hygiene catalog, ChatGPT-stripped variant (2026-09-02 morning), Custom GPT package, demo playbook, contribution log, ground rules.
+
+## Note — 2026-12-01
+
+Content-only host read for this day is in docs/host-reads/ROLLING.md. No pin restamp. Not a pack change. Not an edition bump. Marketplace stays Hold.
