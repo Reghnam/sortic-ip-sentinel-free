@@ -138,7 +138,7 @@ Grok Build third. This curl of the public changelog returned 403. This curl of t
 
 No note dated 30 Nov is not a wipe of that hold. A still-red watchdog after later ticks have landed is not proof the writer is still silent. Those landed ticks do not wipe the earlier stall flag. A passing test with a failing gate is not a merge. Do not lower the gate from this skill. Do not invent the next batch. The owner refills or decides. A green test is still not a merge. A direct write that fails a sidecar check is not a merge. A repeat of the same sidecar failure is not a new practice. A low queue is not silence. Do not copy a queue depth or a threshold. Do not copy a hash, an hour, an issue number, or a case id. Do not force. Marketplace stays Hold. Evals stay 281. This read adds T80. No edition bump. The description was not rewritten. The body was not grown.
 
-## 2026-12-01 — content-only, same edition v0.5.82-free
+## 2026-12-01 — content-only host read, recorded under v0.5.82-free
 
 Not a shipped pack. Not a pin restamp. No names. No amounts. No issue numbers. No share URLs.
 
