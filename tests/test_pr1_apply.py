@@ -80,19 +80,25 @@ ALLOWED_TEST_DIFFS = {
     "tests/pr1_host_facts.tsv",
     "tests/pr1_host_fact_hashes.tsv",
     "tests/pr1_host_fact_exceptions.tsv",
+    "tests/pr1_dated_host_facts.tsv",
+    "tests/pr1_own_scope_kept.tsv",
     "tests/pr1_restored_copies.tsv",
     "tests/test_corpus_rule.py",
     "tests/test_run_evals.py",
     "tests/test_claim_rules.py",
     "tests/test_headless_pointer.py",
+    "tests/test_share_links.py",
+    "tests/test_zipscan.py",
     "tests/evals/activation_heldout_surfaces_v0.1.jsonl",
 }
 RUN_STATE_UNIQUE = 71
 RUN_STATE_SORTED_SHA = "0a122a52826bfdc9ad5fe0bf19f065e82f3d6b62f93e030282d9da549b7a9ac6"
 HOST_FACT_ROWS = 81
-HOST_FACT_SORTED_SHA = "729fce86eda85ab25420424917d008eb59e507bd7b4a570690ef0fdde609c6ac"
+HOST_FACT_SORTED_SHA = "dc630dbc57c4de82b7391c1cbb1e4245d111b8b19ac22af7d90cecd5a0b7e45a"
 HOST_FACT_HASH_ROWS = 127
-HOST_FACT_HASH_SORTED_SHA = "088e99f6209e60561e797dea0e7bd92b89bbd59bdc09618501078dd0f6eafdef"
+HOST_FACT_HASH_SORTED_SHA = "129757ec5d1c8eda7e50aeb65ca9f6c254a2c958a90d2ba2b26991749ac4c235"
+DATED_HOST_FACT_ROWS = 46
+DATED_HOST_FACT_SORTED_SHA = "54c4d58590a9b71ccb571366ffcbfd8b669c84920fb8891e44f08b6d785f83c6"
 _MOVED_HOST_FACTS = "## Moved from the skill body and other repo files on 2026-11-30. No read date recorded."
 _VERBATIM_COPIES = "## Verbatim copies kept until PR4 trim"
 _SCAN_SUFFIXES = {".md", ".txt", ".json", ".jsonl", ".py", ".yaml", ".yml", ".html", ".csv"}
@@ -154,17 +160,22 @@ def _hash_set(path: Path, column: int) -> set[str]:
     return cache[key]
 
 
-def _peel_added_bullet(body: str, known: set[str]) -> str:
-    """Drop a '- ' marker added in front of a known sentence.
+_LIST_MARKERS = ("- ", "* ", "1. ")
 
-    A sentence whose own text already starts with '- ' stays intact, because
-    that marker is part of the hash.
+
+def _peel_added_bullet(body: str, known: set[str]) -> str:
+    """Drop a list marker added in front of a known sentence.
+
+    Markers are '- ', '* ', and '1. '. A sentence whose own text already
+    starts with that marker stays intact, because the marker is part of the hash.
     """
-    if not body.startswith("- "):
+    for prefix in _LIST_MARKERS:
+        if not body.startswith(prefix):
+            continue
+        peeled = body[len(prefix) :].strip()
+        if _sha(peeled) in known and _sha(body) not in known:
+            return peeled
         return body
-    peeled = body[2:].strip()
-    if _sha(peeled) in known and _sha(body) not in known:
-        return peeled
     return body
 
 
@@ -173,14 +184,9 @@ def _located_units(rel: str, text: str) -> list[tuple[int, str]]:
     in_front = text.startswith("---")
     fence = False
     seen_front = False
-    region = ""
     found: list[tuple[int, str]] = []
     for lineno, line in enumerate(lines, 1):
         stripped = line.strip()
-        if stripped == _VERBATIM_COPIES:
-            region = "verbatim"
-        elif stripped == _MOVED_HOST_FACTS:
-            region = "moved"
         sentences: list[str] = []
         if in_front:
             if stripped == "---":
@@ -205,10 +211,9 @@ def _located_units(rel: str, text: str) -> list[tuple[int, str]]:
             sentences = [stripped]
         else:
             body = stripped
-            if region == "verbatim":
-                body = _peel_added_bullet(body, _hash_set(ROOT / "tests" / "pr1_restored_copies.tsv", 1))
-            # A host-fact bullet counts wherever it sits in shipped content,
-            # not only under the moved-facts heading.
+            # Kept-copy and host-fact list items count wherever they sit,
+            # including outside the verbatim block and the moved-facts heading.
+            body = _peel_added_bullet(body, _hash_set(ROOT / "tests" / "pr1_restored_copies.tsv", 1))
             body = _peel_added_bullet(body, _hash_set(ROOT / "tests" / "pr1_host_fact_hashes.tsv", 0))
             sentences = sentence_split.split_sentences(body)
         for sentence in sentences:
@@ -350,19 +355,21 @@ def _deferred_hashes() -> set[str]:
     return {row[2] for row in _read_tsv(ROOT / "tests" / "pr3_deferred_removed_lines.tsv")[1:]}
 
 
-def _deferred_lines() -> dict[str, set[int]]:
-    found: dict[str, set[int]] = defaultdict(set)
-    for row in _read_tsv(ROOT / "tests" / "pr3_deferred_removed_lines.tsv")[1:]:
-        found[row[2]].add(int(row[1]))
-    return found
+def _drop_hashed_sentences(rel: str, text: str, hashes: set[str]) -> str:
+    """Drop sentences whose hash is listed. The sentence text comes from the file."""
+    seen: list[str] = []
+    for _lineno, sentence in _located_units(rel, text):
+        if _sha(sentence) in hashes and sentence not in seen:
+            seen.append(sentence)
+    for sentence in seen:
+        text = text.replace(sentence + " ", "")
+        text = text.replace(sentence, "")
+    return text
 
 
 def _host_read_violations() -> list[tuple[str, int, str]]:
-    """C15. Removed-only hashes stay out of docs/host-reads. Deferred hashes stay on their lines."""
+    """C15. Run-state allowlist hashes, including the deleted deferred rows, stay out of docs/host-reads."""
     allow = _run_state_allowlist()
-    deferred = _deferred_hashes()
-    removed_only = allow - deferred
-    allowed = _deferred_lines()
     violations: list[tuple[str, int, str]] = []
     folder = ROOT / "docs" / "host-reads"
     for path in folder.rglob("*"):
@@ -371,9 +378,7 @@ def _host_read_violations() -> list[tuple[str, int, str]]:
         rel = path.relative_to(ROOT).as_posix()
         for lineno, sentence in _located_units(rel, path.read_text(encoding="utf-8")):
             digest = _sha(sentence)
-            if digest in removed_only:
-                violations.append((rel, lineno, digest))
-            elif digest in deferred and (rel != "docs/host-reads/ROLLING.md" or lineno not in allowed[digest]):
+            if digest in allow:
                 violations.append((rel, lineno, digest))
     return violations
 
@@ -437,25 +442,158 @@ def _main_bags() -> dict[str, Counter[str]]:
     return bags
 
 
+def _removed_only_hashes() -> set[str]:
+    """The 60 run-state hashes that were never deferred. Any later hit fails."""
+    return _run_state_allowlist() - _deferred_hashes()
+
+
+def _dated_host_fact_budget() -> Counter[str]:
+    rows = _read_tsv(ROOT / "tests" / "pr1_dated_host_facts.tsv")
+    if rows[0] != ["sha256", "count"]:
+        raise AssertionError(rows[0])
+    return Counter({row[0]: int(row[1]) for row in rows[1:]})
+
+
+def _rolling_parts(text: str) -> tuple[str, str]:
+    marker = "\n" + _MOVED_HOST_FACTS + "\n"
+    split_at = text.index(marker)
+    return text[:split_at], text[split_at:]
+
+
 def _host_fact_outside() -> list[tuple[str, int, str]]:
-    """Any HOST-FACT hash outside ROLLING.md, except the listed left-in-place lines."""
+    """HOST-FACT hits outside the pinned lines, including docs/host-reads.
+
+    The moved section may hold the moved host facts. The dated rolling read
+    may hold only the pinned counts. The 60 non-deferred run-state hashes
+    fail on any hit, in that tree and in the rest of the scan.
+    """
     hashes = set(_host_fact_hashes())
+    forbidden = _run_state_allowlist()
     allowed = _host_fact_exceptions()
+    budget = _dated_host_fact_budget()
+    seen_dated: Counter[str] = Counter()
     skip = {".git", "dist", "__pycache__", ".venv"}
     hits: list[tuple[str, int, str]] = []
+
+    def take(rel: str, lineno: int, sentence: str, *, dated: bool) -> None:
+        digest = _sha(sentence)
+        if digest in forbidden:
+            hits.append((rel, lineno, digest))
+            return
+        if digest not in hashes:
+            return
+        if dated:
+            seen_dated[digest] += 1
+            if seen_dated[digest] > budget[digest]:
+                hits.append((rel, lineno, digest))
+            return
+        if (rel, lineno, digest) not in allowed:
+            hits.append((rel, lineno, digest))
+
     for path in ROOT.rglob("*"):
         if not path.is_file() or any(part in skip for part in path.parts):
             continue
         if path.suffix.lower() not in _SCAN_SUFFIXES:
             continue
         rel = path.relative_to(ROOT).as_posix()
+        text = path.read_text(encoding="utf-8")
         if rel == "docs/host-reads/ROLLING.md":
+            dated, moved = _rolling_parts(text)
+            for lineno, sentence in _located_units(rel, dated):
+                take(rel, lineno, sentence, dated=True)
+            for lineno, sentence in _located_units(rel, moved):
+                digest = _sha(sentence)
+                if digest in forbidden:
+                    hits.append((rel, lineno, digest))
             continue
-        for lineno, sentence in _located_units(rel, path.read_text(encoding="utf-8")):
-            digest = _sha(sentence)
-            if digest in hashes and (rel, lineno, digest) not in allowed:
-                hits.append((rel, lineno, digest))
+        for lineno, sentence in _located_units(rel, text):
+            take(rel, lineno, sentence, dated=False)
     return hits
+
+
+_SKILL_SCOPES = {"root", "chatgpt-skill", "claude-skill", "cursor-skill", "grok-skill"}
+_SHIPPED_SKIP = {".git", "dist", "__pycache__", ".venv", "tests", "scripts"}
+OWN_SCOPE_KEPT_SHA = "caf2bafa7bf641faef07d0f1f4c5a12f4ba8fb44f25c44f5b9d57efc733f6d90"
+
+
+def _shipped_files() -> list[tuple[str, str]]:
+    found: list[tuple[str, str]] = []
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or any(part in _SHIPPED_SKIP for part in path.parts):
+            continue
+        if path.suffix.lower() not in {".md", ".txt", ".json", ".jsonl", ".py", ".yaml", ".yml"}:
+            continue
+        rel = path.relative_to(ROOT).as_posix()
+        if rel.startswith("docs/host-reads/"):
+            continue
+        found.append((rel, path.read_text(encoding="utf-8")))
+    return found
+
+
+def _outside_verbatim(text: str) -> str:
+    marker = _VERBATIM_COPIES
+    if marker in text:
+        return text[: text.index(marker)]
+    return text
+
+
+def _own_scope_kept_counts(files: list[tuple[str, str]] | None = None) -> dict[str, Counter[str]]:
+    restored = _hash_set(ROOT / "tests" / "pr1_restored_copies.tsv", 1)
+    counts: dict[str, Counter[str]] = defaultdict(Counter)
+    for rel, text in _shipped_files() if files is None else files:
+        if _scope(rel) != rel:
+            continue
+        for sentence in _units(rel, _outside_verbatim(text)):
+            digest = _sha(sentence)
+            if digest in restored:
+                counts[rel][digest] += 1
+    return counts
+
+
+def _own_scope_kept_pin() -> dict[str, Counter[str]]:
+    rows = _read_tsv(ROOT / "tests" / "pr1_own_scope_kept.tsv")
+    if rows[0] != ["file", "sha256", "count"]:
+        raise AssertionError(rows[0])
+    counts: dict[str, Counter[str]] = defaultdict(Counter)
+    for rel, digest, count in rows[1:]:
+        counts[rel][digest] = int(count)
+    return counts
+
+
+def _own_scope_kept_violations(files: list[tuple[str, str]] | None = None) -> list[tuple[str, str, int, int]]:
+    """Kept-copy counts outside the verbatim block, for files that are their own scope."""
+    live = _own_scope_kept_counts(files)
+    pin = _own_scope_kept_pin()
+    violations: list[tuple[str, str, int, int]] = []
+    for rel in sorted(set(live) | set(pin)):
+        for digest in sorted(set(live[rel]) | set(pin[rel])):
+            have = live[rel][digest]
+            need = pin[rel][digest]
+            if have != need:
+                violations.append((rel, digest, need, have))
+    return violations
+
+
+def _skill_scope_kept_gaps(files: list[tuple[str, str]] | None = None) -> list[tuple[str, str, int, int]]:
+    """Scope totals for restored copies, including list items outside the verbatim block."""
+    rows = _read_tsv(ROOT / "tests" / "pr1_restored_copies.tsv")[1:]
+    restored = {row[1] for row in rows}
+    bags: dict[str, Counter[str]] = defaultdict(Counter)
+    for rel, text in _shipped_files() if files is None else files:
+        scope = _scope(rel)
+        if scope not in _SKILL_SCOPES:
+            continue
+        for sentence in _units(rel, text):
+            digest = _sha(sentence)
+            if digest in restored:
+                bags[scope][digest] += 1
+    gaps: list[tuple[str, str, int, int]] = []
+    for scope, digest, _main, _before, head, _dest in rows:
+        have = bags[scope][digest]
+        need = int(head)
+        if have != need:
+            gaps.append((scope, digest, need, have))
+    return gaps
 
 
 class ApplyGatesTest(unittest.TestCase):
@@ -645,7 +783,9 @@ class ApplyGatesTest(unittest.TestCase):
         self.assertEqual(sum(row[3] == "PRIVACY" for row in removed_rows), 2)
         deferred_path = ROOT / "tests" / "pr3_deferred_removed_lines.tsv"
         deferred_raw = deferred_path.read_text(encoding="utf-8")
-        self.assertTrue(deferred_raw.startswith("# Deletion deferred to PR3 (CyberSec C14).\n"))
+        self.assertTrue(
+            deferred_raw.startswith("# Deleted in PR3 (CyberSec C14). These rows must stay absent.\n")
+        )
         self.assertIsNone(_PRIVATE.search(deferred_raw))
         deferred_header, *deferred_rows = _read_tsv(deferred_path)
         self.assertEqual(deferred_header, ["file", "line", "sha256", "tag"])
@@ -671,7 +811,7 @@ class ApplyGatesTest(unittest.TestCase):
         self.assertEqual(sum(digest in set(_B3_RUN_STATE) for _rel, digest in old_hits), 15)
         self.assertEqual(len(old_hits), 25)
 
-    def test_removed_rows_are_gone_and_deferred_rows_stay_in_rolling(self) -> None:
+    def test_removed_rows_are_gone_and_deferred_rows_are_gone(self) -> None:
         removed = _read_tsv(ROOT / "tests" / "pr1_removed_lines.tsv")[1:]
         deferred = _read_tsv(ROOT / "tests" / "pr3_deferred_removed_lines.tsv")[1:]
         self.assertEqual(len(removed), 284)
@@ -690,7 +830,8 @@ class ApplyGatesTest(unittest.TestCase):
         }
         for rel, _line, digest, _tag in deferred:
             self.assertEqual(rel, "docs/host-reads/ROLLING.md")
-            self.assertIn(digest, rolling)
+            self.assertNotIn(digest, rolling)
+            self.assertNotIn(digest, by_file.get(rel, set()))
 
     def test_no_growth_matches_baseline_and_plants_fail(self) -> None:
         _name_gate(_tree_hit_rows(), self.baseline)
@@ -819,13 +960,19 @@ class ApplyGatesTest(unittest.TestCase):
         self.assertNotIn(pin, {digest for _scope, digest, _count in self.must})
 
     def test_rolling_dated_sections_stay_main_and_are_not_repeated(self) -> None:
-        current = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_bytes()
+        current = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
         base = subprocess.check_output(
             ["git", "show", f"{BASE}:docs/host-reads/ROLLING.md"],
             cwd=ROOT,
+        ).decode("utf-8")
+        stripped = _drop_hashed_sentences(
+            "docs/host-reads/ROLLING.md",
+            base,
+            _deferred_hashes(),
         )
-        self.assertTrue(current.startswith(base))
-        text = current.decode("utf-8")
+        self.assertNotEqual(stripped, base)
+        self.assertTrue(current.startswith(stripped))
+        text = current
         for day in (19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30):
             self.assertEqual(text.count(f"## 2026-11-{day:02d} "), 1)
 
@@ -854,6 +1001,14 @@ class ApplyGatesTest(unittest.TestCase):
         self.assertEqual(len(removed_only), 60)
         self.assertEqual(len(allow), RUN_STATE_UNIQUE)
         self.assertEqual(_host_read_violations(), [])
+        rolling = {
+            _sha(sentence)
+            for sentence in _units(
+                "docs/host-reads/ROLLING.md",
+                (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8"),
+            )
+        }
+        self.assertTrue(deferred.isdisjoint(rolling))
 
     def test_planted_removed_sentence_under_host_reads_fails(self) -> None:
         removed_only = _run_state_allowlist() - _deferred_hashes()
@@ -866,6 +1021,8 @@ class ApplyGatesTest(unittest.TestCase):
         try:
             violations = _host_read_violations()
             self.assertTrue(any(item[2] == digest for item in violations), digest)
+            outside = _host_fact_outside()
+            self.assertTrue(any(item[2] == digest for item in outside), digest)
         finally:
             path.unlink()
 
@@ -893,6 +1050,15 @@ class ApplyGatesTest(unittest.TestCase):
                 if line == lineno and _sha(sentence) == digest
             ]
             self.assertEqual(len(located), 1, digest)
+        removed_only = _removed_only_hashes()
+        self.assertEqual(len(removed_only), 60)
+        self.assertTrue(removed_only.isdisjoint(set(catalog)))
+        budget = _dated_host_fact_budget()
+        self.assertEqual(len(budget), DATED_HOST_FACT_ROWS)
+        serialized = "\n".join(f"{digest}\t{budget[digest]}" for digest in sorted(budget))
+        self.assertEqual(_sha(serialized), DATED_HOST_FACT_SORTED_SHA)
+        self.assertTrue(set(budget).isdisjoint(moved))
+        self.assertTrue(set(budget) <= set(catalog))
         self.assertEqual(_host_fact_outside(), [])
 
     def test_planted_host_fact_in_a_pack_reference_fails(self) -> None:
@@ -911,6 +1077,24 @@ class ApplyGatesTest(unittest.TestCase):
             )
         finally:
             path.unlink()
+
+    def test_planted_host_fact_line_in_rolling_fails(self) -> None:
+        digest = self.host_facts[0][0]
+        path = ROOT / "docs" / "host-reads" / "ROLLING.md"
+        original = path.read_text(encoding="utf-8")
+        sentence = next(
+            item for item in _units("docs/host-reads/ROLLING.md", original) if _sha(item) == digest
+        )
+        dated, _moved = _rolling_parts(original)
+        path.write_text(dated + sentence + "\n" + original[len(dated) :], encoding="utf-8")
+        try:
+            violations = _host_fact_outside()
+            self.assertTrue(
+                any(item[0] == "docs/host-reads/ROLLING.md" and item[2] == digest for item in violations),
+                digest,
+            )
+        finally:
+            path.write_text(original, encoding="utf-8")
 
     def test_planted_host_fact_bullet_mid_hitl_fails(self) -> None:
         digest = self.host_facts[0][0]
@@ -931,6 +1115,77 @@ class ApplyGatesTest(unittest.TestCase):
             )
         finally:
             path.write_text(original, encoding="utf-8")
+
+    def test_kept_copies_match_scope_and_own_scope_pins(self) -> None:
+        self.assertEqual(_skill_scope_kept_gaps(), [])
+        self.assertEqual(_own_scope_kept_violations(), [])
+        pin = _own_scope_kept_pin()
+        body = [
+            f"{rel}\t{digest}\t{pin[rel][digest]}"
+            for rel in sorted(pin)
+            for digest in sorted(pin[rel])
+        ]
+        self.assertEqual(_sha("\n".join(body)), OWN_SCOPE_KEPT_SHA)
+        self.assertIn("EXEC-SUMMARY.md", pin)
+        self.assertIn("LAUNCH.md", pin)
+
+    def test_kept_copy_plants_outside_the_block_fail(self) -> None:
+        rows = _read_tsv(ROOT / "tests" / "pr1_restored_copies.tsv")[1:]
+        digest = next(row[1] for row in rows if row[0] == "root")
+        source = (ROOT / "references" / "output-language-hygiene.md").read_text(encoding="utf-8")
+        sentence = next(
+            item
+            for item in _units("references/output-language-hygiene.md", source)
+            if _sha(item) == digest
+        )
+        styles = {
+            "plain": sentence + "\n",
+            "dash": "- " + sentence + "\n",
+            "star": "* " + sentence + "\n",
+            "number": "1. " + sentence + "\n",
+        }
+        targets = (
+            ("EXEC-SUMMARY.md", "own"),
+            ("LAUNCH.md", "own"),
+            ("SKILL.md", "skill"),
+        )
+        files = _shipped_files()
+        for rel, kind in targets:
+            for style, block in styles.items():
+                planted = [(path, text + block) if path == rel else (path, text) for path, text in files]
+                if kind == "own":
+                    violations = _own_scope_kept_violations(planted)
+                    self.assertTrue(
+                        any(item[0] == rel and item[1] == digest and item[3] == item[2] + 1 for item in violations),
+                        (rel, style, digest),
+                    )
+                else:
+                    gaps = _skill_scope_kept_gaps(planted)
+                    self.assertTrue(
+                        any(item[0] == "root" and item[1] == digest and item[3] == item[2] + 1 for item in gaps),
+                        (rel, style, digest),
+                    )
+        self.assertEqual(_own_scope_kept_violations(files), [])
+        self.assertEqual(_skill_scope_kept_gaps(files), [])
+
+    def test_planted_host_fact_star_and_number_bullets_fail(self) -> None:
+        digest = self.host_facts[0][0]
+        text = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
+        sentence = next(item for item in _units("docs/host-reads/ROLLING.md", text) if _sha(item) == digest)
+        path = ROOT / "HITL-LUNCH.md"
+        original = path.read_text(encoding="utf-8")
+        for prefix in ("* ", "1. "):
+            lines = original.splitlines(keepends=True)
+            lines.insert(len(lines) // 2, f"{prefix}{sentence}\n")
+            path.write_text("".join(lines), encoding="utf-8")
+            try:
+                violations = _host_fact_outside()
+                self.assertTrue(
+                    any(item[0] == "HITL-LUNCH.md" and item[2] == digest for item in violations),
+                    (prefix, digest),
+                )
+            finally:
+                path.write_text(original, encoding="utf-8")
 
     def test_restored_copy_record_matches_the_tree(self) -> None:
         path = ROOT / "tests" / "pr1_restored_copies.tsv"

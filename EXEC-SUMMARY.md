@@ -1,8 +1,8 @@
-# Exec summary — SorticAI Free IP Sentinel v0.5.82-free
+# Exec summary — SorticAI Free IP Sentinel v0.5.83-free
 
 **Date:** 30 Nov 2026
 **Repo:** https://github.com/Reghnam/sortic-ip-sentinel-free
-**Tip:** **v0.5.82-free** (edition bumped, hygiene only)
+**Tip:** **v0.5.83-free** (edition bumped, hygiene only)
 **What it is:** Free portable skill that notices IP-sensitive moments and delivers builder-worksheet hygiene (show/hold, demo playbook, logs, JSON). **Not legal advice. No paid paths.** Progressive disclosure: SKILL.md routes and `references/` load on demand. This free skill stays an instruction package only.
 
 ## Why this patch (one paragraph)
@@ -17,7 +17,7 @@ Origin **v0.5.81-free** rules still stand, including the 1 Nov through 29 Nov se
 | **Anthropic (second)** | Raw heading is still **2.1.332** and has no date. There is still no **2.1.324**. No release dated 30 Nov. A 30 Nov read of that heading is not a new binary. Do not invent a 30 Nov heading. A date inside an older heading that has now arrived is not leave to publish. Do not copy a model name from that older heading. A scheduled or headless run is not proof a human was watching. Log the human plan. A model that only carries out that plan is a tool, not a conceiver. |
 | **Grok Build (third)** | This curl is **403**. The feed curl is **403**. Two 403s are not agreement. Do not replace **v1.0.92** (19 Nov). A 30 Nov fetch of that lead is not a 30 Nov CLI. The 29 Nov sentence that both curls were **200** is that day's read. Headless feature URL stays **404**. A status-page 403 is not a timestamp. A page render is not this curl. Do not copy a third-party later number. |
 | **Hold** | No note dated 30 Nov is not a wipe of that hold. A still-red watchdog after later ticks have landed is not proof the writer is still silent. A passing test with a failing gate is not a merge. Do not lower the gate from this skill. Do not invent the next batch. The owner refills or decides. |
-| **Checker** | The body was not grown. That fact is not a seal. Edition pin is **v0.5.82-free**. The edition was bumped. The description was not rewritten. This read adds T80. The 27 Nov block stays the single changelog day block. This read is in the rolling host file, outside every pack. |
+| **Checker** | The body was not grown. That fact is not a seal. Edition pin is **v0.5.83-free**. The edition was bumped. The description was not rewritten. This read adds T80. The 27 Nov block stays the single changelog day block. This read is in the rolling host file, outside every pack. |
 
 ## Do not publish
 
@@ -41,7 +41,7 @@ Origin **v0.5.81-free** rules still stand, including the 1 Nov through 29 Nov se
 - Grok Bot: Save / Plugins → enable per-Bot (not `~/.grok/skills/`); share pack `grok-bot-share/bot-template.json` beside the zip; live marketplace publish stays L3 for the owner (L3) — do not publish live
 - Cursor Cloud: `cp -r cursor-skill .cursor/skills/sortic-ip-sentinel-free/`; pin on Custom Mode; Sync only `~/.cursor/skills/`
 
-Use this branch. Rebuild host zips from this branch as **v0.5.82-free**. Custom-GPT `openai-gpt-package/` is the retiring path — testers use `chatgpt-skill/`.
+Use this branch. Rebuild host zips from this branch as **v0.5.83-free**. Custom-GPT `openai-gpt-package/` is the retiring path — testers use `chatgpt-skill/`.
 
 ## Try in 30 seconds
 

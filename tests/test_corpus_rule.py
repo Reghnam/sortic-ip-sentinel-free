@@ -27,17 +27,14 @@ class CorpusRuleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
             (root / "notes.md").write_text("hello\n", encoding="utf-8")
-            errors, warnings = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
+            errors = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
         self.assertEqual(errors, [])
-        self.assertEqual(warnings, [])
 
     def test_legacy_file_is_an_error(self) -> None:
-        self.assertIn("SKILL.md", claim_rules.LEGACY_CORPUS_FILES)
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
             (root / "SKILL.md").write_text("see " + _needle("us") + "\n", encoding="utf-8")
-            errors, warnings = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
-        self.assertEqual(warnings, [])
+            errors = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
         self.assertTrue(any(error.startswith("corpus-ref in SKILL.md:1") for error in errors))
 
     def test_new_file_fails(self) -> None:
@@ -46,33 +43,30 @@ class CorpusRuleTests(unittest.TestCase):
             folder = root / "references"
             folder.mkdir()
             (folder / "sme-fund-window.json").write_text(_needle("eu") + "\n", encoding="utf-8")
-            errors, warnings = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
-        self.assertEqual(warnings, [])
+            errors = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
         self.assertTrue(
             any(error.startswith("corpus-ref in references/sme-fund-window.json:1") for error in errors)
         )
 
     def test_new_pointer_files_are_not_listed(self) -> None:
-        for name in (
-            "references/sme-fund-window.json",
-            "references/sme-fund-pointer-and-intake.md",
-            "scripts/claim_rules.py",
-            "scripts/check-hygiene.py",
-            ".github/workflows/sme-fund-freshness.yml",
-        ):
-            self.assertNotIn(name, claim_rules.LEGACY_CORPUS_FILES)
-        for pack in ("chatgpt-skill", "claude-skill", "grok-skill", "cursor-skill"):
-            self.assertNotIn(f"{pack}/references/sme-fund-window.json", claim_rules.LEGACY_CORPUS_FILES)
-            self.assertNotIn(
-                f"{pack}/references/sme-fund-pointer-and-intake.md",
-                claim_rules.LEGACY_CORPUS_FILES,
-            )
+        self.assertFalse(hasattr(claim_rules, "LEGACY_CORPUS_FILES"))
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            for name in (
+                "references/sme-fund-window.json",
+                "references/sme-fund-pointer-and-intake.md",
+            ):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(_needle("eu") + "\n", encoding="utf-8")
+            errors = claim_rules.scan_corpus(root, zipscan.CORPUS_RE)
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(all(error.startswith("corpus-ref in ") for error in errors))
 
     def test_real_tree_has_no_corpus_refs(self) -> None:
-        errors, warnings = claim_rules.scan_corpus(ROOT, zipscan.CORPUS_RE)
+        errors = claim_rules.scan_corpus(ROOT, zipscan.CORPUS_RE)
         self.assertEqual(errors, [])
-        self.assertEqual(warnings, [])
-        blob = "\n".join(errors + warnings)
+        blob = "\n".join(errors)
         self.assertNotIn("scripts/check-hygiene.py", blob)
 
 
@@ -119,7 +113,7 @@ class ZipScanBoundaryTests(unittest.TestCase):
                 handle.writestr("SKILL.md", b"ok\n")
                 handle.writestr("references/caf\u00e9.md", b"one\n")
                 handle.writestr("references/cafe\u0301.md", b"two\n")
-            result = zipscan.scan_zip(dest, legacy_paths=set())
+            result = zipscan.scan_zip(dest)
         blob = "\n".join(result.failures)
         self.assertIn("case-duplicate:", blob)
         self.assertIn("references/caf\u00e9.md", blob)
@@ -129,7 +123,7 @@ class ZipScanBoundaryTests(unittest.TestCase):
     def test_non_utf8_member_is_a_failure_not_replacement_text(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = _zip(Path(tmp), {"SKILL.md": b"ok\n", "references/bad.md": b"plain\xfftext"})
-            result = zipscan.scan_zip(path, legacy_paths=set())
+            result = zipscan.scan_zip(path)
         self.assertIn("non-utf8: references/bad.md", result.failures)
         self.assertFalse(result.ok)
 
@@ -138,19 +132,16 @@ class ZipScanBoundaryTests(unittest.TestCase):
             path = _zip(Path(tmp), {"SKILL.md": b"abc"})
             exact = zipscan.scan_zip(
                 path,
-                legacy_paths=set(),
                 max_files=1,
                 max_uncompressed=3,
             )
             over_files = zipscan.scan_zip(
                 path,
-                legacy_paths=set(),
                 max_files=0,
                 max_uncompressed=3,
             )
             over_bytes = zipscan.scan_zip(
                 path,
-                legacy_paths=set(),
                 max_files=1,
                 max_uncompressed=2,
             )

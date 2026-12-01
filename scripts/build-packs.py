@@ -170,7 +170,6 @@ def build(
         again.unlink()
         result = zipscan.scan_zip(
             dest,
-            pack=pack,
             extra_patterns=extra_patterns,
             skill_folder=skill_folder,
         )
