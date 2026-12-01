@@ -33,6 +33,20 @@ def _load_build():
 
 
 BUILD = _load_build()
+SKILL_PACKS = ("claude-skill", "cursor-skill", "grok-skill", "chatgpt-skill")
+
+
+def _source_members(pack_dir: Path) -> dict[str, bytes]:
+    return {
+        path.relative_to(pack_dir).as_posix(): path.read_bytes()
+        for path in pack_dir.rglob("*")
+        if path.is_file() and not path.is_symlink() and "__pycache__" not in path.parts
+    }
+
+
+def _write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
 
 
 class BuildPackTests(unittest.TestCase):
@@ -72,12 +86,22 @@ class BuildPackTests(unittest.TestCase):
             dist = Path(raw)
             self.assertEqual(BUILD.build(ROOT, dist), 0)
             edition = _edition()
-            for pack in BUILD._load_sync().read_packs(ROOT):
-                members, skill_folder = BUILD.zip_members(pack, ROOT / pack)
-                expected = sorted(members)
+            packs = BUILD._load_sync().read_packs(ROOT)
+            self.assertEqual(set(packs), set(SKILL_PACKS))
+            for pack in SKILL_PACKS:
+                source = _source_members(ROOT / pack)
+                skill_folder = BUILD.read_skill_name(ROOT / pack) if pack == "claude-skill" else None
+                expected = {
+                    f"{skill_folder}/{name}" if skill_folder else name: data
+                    for name, data in source.items()
+                }
                 archive = dist / BUILD.zip_name(pack, edition, skill_folder)
                 with zipfile.ZipFile(archive) as zf:
-                    self.assertEqual(zf.namelist(), expected)
+                    self.assertEqual(zf.namelist(), sorted(expected))
+                    self.assertEqual(
+                        {name: zf.read(name) for name in zf.namelist()},
+                        expected,
+                    )
 
     def test_claude_zip_has_no_root_file_and_one_name_folder(self) -> None:
         skill = BUILD.read_skill_name(ROOT / "claude-skill")
@@ -203,6 +227,68 @@ class BuildPackTests(unittest.TestCase):
                     os.environ["IPS_EXTRA_PATTERNS_FILE"] = previous
             self.assertEqual(code, 0, buf.getvalue())
             self.assertNotIn("skipped (no external file)", buf.getvalue())
+
+
+class BuildPackEdgeCaseTests(unittest.TestCase):
+    def test_deterministic_zip_fixes_order_timestamps_and_bytes(self) -> None:
+        members = {
+            "references/z.md": b"last\n",
+            "SKILL.md": b"skill\n",
+            "references/a.md": b"first\n",
+        }
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            first = root / "first.zip"
+            second = root / "second.zip"
+            BUILD.write_deterministic_zip(first, members)
+            BUILD.write_deterministic_zip(second, dict(reversed(tuple(members.items()))))
+
+            self.assertEqual(first.read_bytes(), second.read_bytes())
+            with zipfile.ZipFile(first) as archive:
+                self.assertEqual(archive.namelist(), sorted(members))
+                self.assertTrue(
+                    all(info.date_time == BUILD.FIXED_TIME for info in archive.infolist())
+                )
+                self.assertTrue(all(info.create_system == 0 for info in archive.infolist()))
+                self.assertTrue(
+                    all(info.compress_type == zipfile.ZIP_DEFLATED for info in archive.infolist())
+                )
+                self.assertEqual(
+                    {name: archive.read(name) for name in archive.namelist()},
+                    members,
+                )
+
+    def test_pack_members_rejects_missing_inputs(self) -> None:
+        for missing in ("directory", "skill"):
+            with self.subTest(missing=missing), tempfile.TemporaryDirectory() as raw:
+                pack = Path(raw) / "demo-skill"
+                if missing == "skill":
+                    _write(pack / "README.md", "plain fixture\n")
+                expected = "is missing" if missing == "directory" else "has no SKILL.md"
+                with self.assertRaisesRegex(SystemExit, re.escape(expected)):
+                    BUILD.pack_members(pack)
+
+    def test_claude_skill_name_rejects_path_components(self) -> None:
+        for name in ("../escape", "nested/escape", r"..\escape", ".", ".."):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as raw:
+                pack = Path(raw) / "claude-skill"
+                _write(pack / "SKILL.md", f"---\nname: {name}\n---\n")
+                with self.assertRaisesRegex(SystemExit, "skill name is not a single folder"):
+                    BUILD.read_skill_name(pack)
+
+    def test_build_rejects_manifest_path_traversal_before_creating_dist(self) -> None:
+        for entry in ("../escape-skill", "nested/escape-skill", r"..\escape-skill"):
+            with self.subTest(entry=entry), tempfile.TemporaryDirectory() as raw:
+                root = Path(raw) / "repo"
+                _write(
+                    root / "scripts" / "check-hygiene.py",
+                    f'VERSION = "0.0.0-free"\nPACKS = ("{entry}",)\n',
+                )
+                dist = root / "dist"
+                message = re.escape("pack name must match ^[a-z0-9-]+-skill$")
+                with self.assertRaisesRegex(SystemExit, message):
+                    BUILD.build(root, dist)
+                self.assertFalse(dist.exists())
 
 
 if __name__ == "__main__":

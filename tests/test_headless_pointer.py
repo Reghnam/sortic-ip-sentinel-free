@@ -182,5 +182,81 @@ class HeadlessPointerExampleTests(unittest.TestCase):
         self.assertEqual(headless_pointer.rule_text_problems(_text()), [])
 
 
+class HeadlessPointerEdgeCaseTests(unittest.TestCase):
+    def test_invalid_json_fences_report_stable_positions_without_echoing_content(self) -> None:
+        invalid = '{"private_fixture": }'
+        text = f"```json\n{invalid}\n```\n\n```json\n{invalid}\n```"
+        first = headless_pointer.parse_fences(text)
+        second = headless_pointer.parse_fences(text)
+        self.assertEqual(first, second)
+        self.assertEqual(
+            first,
+            (
+                [],
+                [
+                    "headless JSON fence 1 is not valid JSON",
+                    "headless JSON fence 2 is not valid JSON",
+                ],
+            ),
+        )
+        self.assertNotIn(invalid, " ".join(first[1]))
+
+    def test_missing_or_repeated_field_groups_fail_deterministically(self) -> None:
+        cases = (
+            ("plain contract text", "headless field list is missing"),
+            (
+                "### Field list\n\n`sources`:\n\n- `label`\n- `url`\n",
+                "headless field list is missing a group",
+            ),
+            (
+                "### Field list\n\n"
+                "`sources`:\n\n- `label`\n- `url`\n\n"
+                "`sources`:\n\n- `label`\n- `url`\n\n"
+                "`sme_fund_pointer`:\n\n- `fired`\n\n"
+                "`intake_sheet`:\n\n- `offered`\n\n"
+                "`fields`:\n\n- `asset_names`\n",
+                "headless field list repeats a group",
+            ),
+        )
+        for text, message in cases:
+            with self.subTest(message=message):
+                self.assertEqual(headless_pointer.documented_fields(text), (None, [message]))
+
+    def test_missing_pointer_and_schema_examples_are_both_reported(self) -> None:
+        text = _text().replace("```json", "```text")
+        errors = headless_pointer.contract_errors(text)
+        self.assertIn("headless pointer example must be one JSON object", errors)
+        self.assertIn("headless package example must be one JSON object", errors)
+        self.assertEqual(len(errors), len(set(errors)))
+        self.assertEqual(errors, headless_pointer.contract_errors(text))
+
+    def test_multiple_pointer_examples_are_rejected(self) -> None:
+        values, errors = headless_pointer.parse_fences(_text())
+        self.assertEqual(errors, [])
+        example = headless_pointer.pointer_examples(values)[0]
+        duplicate = "```json\n" + json.dumps(example) + "\n```\n"
+        problems = headless_pointer.example_problems(_text() + "\n" + duplicate)
+        self.assertIn("headless pointer example must be one JSON object", problems)
+
+    def test_alignment_reports_label_and_status_drift_in_fixed_order(self) -> None:
+        pointer = _pointer()
+        window = {
+            "instrument_label": "different fixture label",
+            "window_status": "unused",
+        }
+        self.assertEqual(
+            headless_pointer.alignment_errors(pointer, window),
+            ["headless pointer example instrument_label drifted from the window file"],
+        )
+        pointer["window_status"] = "unexpected"
+        self.assertEqual(
+            headless_pointer.alignment_errors(pointer, window),
+            [
+                "headless pointer example instrument_label drifted from the window file",
+                "headless pointer example window_status drifted from the window enum",
+            ],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

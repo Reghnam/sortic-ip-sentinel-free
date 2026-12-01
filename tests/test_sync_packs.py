@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -20,6 +22,13 @@ def _load_sync():
 
 
 SYNC = _load_sync()
+SOURCE_PACK_DIRS = {
+    "claude-skill",
+    "cursor-skill",
+    "grok-skill",
+    "chatgpt-skill",
+    "openai-gpt-package",
+}
 
 
 def _eval_headings(root: Path) -> int:
@@ -236,6 +245,90 @@ class SyncPackTests(unittest.TestCase):
         evals = _eval_headings(ROOT)
         self.assertIn(f"hygiene check OK: {version}", completed.stdout)
         self.assertIn(f"{evals} evals", completed.stdout)
+
+
+class SyncPackEdgeCaseTests(unittest.TestCase):
+    def test_pack_manifest_rejects_path_traversal_before_tree_access(self) -> None:
+        entries = ("../escape-skill", "nested/escape-skill", r"..\escape-skill", "/escape-skill")
+        for entry in entries:
+            with self.subTest(entry=entry), tempfile.TemporaryDirectory() as raw:
+                base = Path(raw)
+                root = base / "repo"
+                marker = base / "marker.txt"
+                marker.write_text("unchanged\n", encoding="utf-8")
+                _write(
+                    root / "scripts" / "check-hygiene.py",
+                    f'VERSION = "0.0.0-free"\nPACKS = ("{entry}",)\n',
+                )
+                message = re.escape("pack name must match ^[a-z0-9-]+-skill$")
+                with self.assertRaisesRegex(SystemExit, message):
+                    SYNC.build_plan(root)
+                self.assertEqual(marker.read_text(encoding="utf-8"), "unchanged\n")
+                self.assertFalse((root / "SKILL.md").exists())
+
+    def test_sync_reports_required_missing_files(self) -> None:
+        cases = (
+            ("root-skill", "root SKILL.md is missing"),
+            ("references", "references/ is missing"),
+            ("pack-skill", "chatgpt-skill/SKILL.md is missing"),
+        )
+        for missing, message in cases:
+            with self.subTest(missing=missing), tempfile.TemporaryDirectory() as raw:
+                root = Path(raw) / "repo"
+                _fixture(root)
+                if missing == "root-skill":
+                    (root / "SKILL.md").unlink()
+                elif missing == "references":
+                    for path in (root / "references").iterdir():
+                        path.unlink()
+                    (root / "references").rmdir()
+                else:
+                    (root / "chatgpt-skill" / "SKILL.md").unlink()
+                with self.assertRaisesRegex(SystemExit, re.escape(message)):
+                    SYNC.build_plan(root)
+
+    def test_plan_diff_output_is_stably_sorted(self) -> None:
+        plan = SYNC.Plan(
+            version="0.0.0-free",
+            packs=("demo-skill",),
+            ref_names=("note.md",),
+            knowledge_count=0,
+            writes={"z.txt": b"z", "a.txt": b"a"},
+            deletes=["demo-skill/references/z.md", "demo-skill/references/a.md"],
+        )
+        expected = [
+            "drift: a.txt",
+            "drift: z.txt",
+            "delete: demo-skill/references/a.md (absent from root references/)",
+            "delete: demo-skill/references/z.md (absent from root references/)",
+        ]
+        reversed_plan = SYNC.Plan(
+            version=plan.version,
+            packs=plan.packs,
+            ref_names=plan.ref_names,
+            knowledge_count=plan.knowledge_count,
+            writes=dict(reversed(tuple(plan.writes.items()))),
+            deletes=list(reversed(plan.deletes)),
+        )
+        self.assertEqual(plan.diffs(), expected)
+        self.assertEqual(reversed_plan.diffs(), expected)
+
+    def test_all_distribution_source_directories_are_checked(self) -> None:
+        skill_packs = set(SYNC.read_packs(ROOT))
+        self.assertEqual(skill_packs | {"openai-gpt-package"}, SOURCE_PACK_DIRS)
+        self.assertTrue(all((ROOT / name).is_dir() for name in SOURCE_PACK_DIRS))
+        references = {
+            path.name: path.read_bytes()
+            for path in (ROOT / "references").iterdir()
+            if path.is_file()
+        }
+        knowledge = ROOT / "openai-gpt-package" / "knowledge"
+        synced = [path for path in knowledge.iterdir() if path.is_file() and path.name in references]
+        self.assertTrue(synced)
+        self.assertEqual(
+            {path.name: path.read_bytes() for path in synced},
+            {path.name: references[path.name] for path in synced},
+        )
 
 
 if __name__ == "__main__":
