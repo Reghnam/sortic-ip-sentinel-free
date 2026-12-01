@@ -18,6 +18,8 @@ Content notes and changelog notes go through a pull request. Rebase-merge that p
 
 - Synthetic eval names, plain generic corpus labels, a headless file pointer, host-fact bullets caught anywhere in shipped content, and a private corpus name as an error.
 
+- 1 Dec content-only host read lives in docs/host-reads/ROLLING.md. No pin restamp. Not a pack change. Not an edition bump.
+
 ## [0.5.81-free] — 2026-11-01
 
 Prior 1 Nov absorb, after origin **v0.5.80-free** was already on main (a status-watch repeat is not a new CLI; the raw heading has no date; first-match is not the whole policy; a Read allow is not an upload grant; a host file the public Latest line does not lead with is not the CLI). This tip does not republish those. **No client / product / infra / firm / tester / counsel / counterparty names. No amounts. No plan names. No marks. No issue numbers. No gate tallies. No folder ids. No serials. No hostnames. No share URLs. No file numbers.** Marketplace still Hold. Do not add a second evals file.
