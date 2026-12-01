@@ -146,7 +146,7 @@ class ShareLinkFamilyTests(unittest.TestCase):
                 dest,
                 {"SKILL.md": b"ok\n", "references/note.md": ("see " + url + "\n").encode()},
             )
-            result = zipscan.scan_zip(dest, legacy_paths=set())
+            result = zipscan.scan_zip(dest)
         blob = "\n".join(result.failures)
         self.assertIn("share link in references/note.md:1", result.failures)
         self.assertNotIn(MARK, blob)

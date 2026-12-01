@@ -797,8 +797,7 @@ def _hygiene(args: argparse.Namespace) -> int:
     for message in claim.errors:
         if message not in errors:
             errors.append(message)
-    corpus_errors, corpus_warnings = claim_rules.scan_corpus(ROOT, zipscan.CORPUS_RE)
-    for message in corpus_errors:
+    for message in claim_rules.scan_corpus(ROOT, zipscan.CORPUS_RE):
         if message not in errors:
             errors.append(message)
     errors.extend(zip_edition_errors(ROOT))
@@ -825,10 +824,6 @@ def _hygiene(args: argparse.Namespace) -> int:
         print(warning)
     if claim.allow_count:
         print(f"claim allow-list warnings: {claim.allow_count}")
-    for warning in corpus_warnings:
-        print(warning)
-    if corpus_warnings:
-        print(f"corpus legacy warnings: {len(corpus_warnings)}")
     if loaded.skipped:
         print("name patterns: skipped (no external file)")
 

@@ -1,4 +1,4 @@
-"""Zip scan failures and legacy corpus warnings."""
+"""Zip scan failures. A private corpus name is a failure."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ class ZipScanTests(unittest.TestCase):
     def test_clean_zip_passes(self) -> None:
         with self._tmp() as tmp:
             path = _zip(tmp, {"SKILL.md": b"hello\n", "references/note.md": b"plain\n"})
-            result = zipscan.scan_zip(path, legacy_paths=set())
+            result = zipscan.scan_zip(path)
         self.assertTrue(result.ok)
         self.assertEqual(result.names, ["SKILL.md", "references/note.md"])
         self.assertEqual(result.warnings, [])
@@ -62,7 +62,7 @@ class ZipScanTests(unittest.TestCase):
         self.assertNotIn(token, (SCRIPTS / "zipscan.py").read_text(encoding="utf-8"))
         with self._tmp() as tmp:
             path = _zip(tmp, {"SKILL.md": b"ok\n", "references/note.md": token.encode()})
-            result = zipscan.scan_zip(path, legacy_paths=set())
+            result = zipscan.scan_zip(path)
         self.assertFalse(result.ok)
         self.assertTrue(any(line.startswith("secret-token:") for line in result.failures))
         self.assertNotIn(token, "\n".join(result.failures))
@@ -76,7 +76,7 @@ class ZipScanTests(unittest.TestCase):
         with self._tmp() as tmp:
             members = {"SKILL.md": b"ok\n"}
             members.update({name: text.encode() for name, text in samples.items()})
-            result = zipscan.scan_zip(_zip(tmp, members), legacy_paths=set())
+            result = zipscan.scan_zip(_zip(tmp, members))
         secret_hits = [line for line in result.failures if line.startswith("secret-token:")]
         self.assertEqual(len(secret_hits), 3)
 
@@ -96,7 +96,7 @@ class ZipScanTests(unittest.TestCase):
         with self._tmp() as tmp:
             members = {"SKILL.md": b"ok\n"}
             members.update({name: b"x\n" for name in names})
-            result = zipscan.scan_zip(_zip(tmp, members), legacy_paths=set())
+            result = zipscan.scan_zip(_zip(tmp, members))
         denied = [line for line in result.failures if ":" in line]
         self.assertGreaterEqual(len(denied), len(names))
         blob = "\n".join(result.failures)
@@ -115,7 +115,7 @@ class ZipScanTests(unittest.TestCase):
         )
         with self._tmp() as tmp:
             path = _zip(tmp, {"SKILL.md": body.encode()})
-            result = zipscan.scan_zip(path, legacy_paths=set())
+            result = zipscan.scan_zip(path)
         blob = "\n".join(result.failures)
         self.assertIn("local-path:", blob)
         self.assertIn("email:", blob)
@@ -124,7 +124,7 @@ class ZipScanTests(unittest.TestCase):
     def test_public_mailbox_is_still_an_email(self) -> None:
         with self._tmp() as tmp:
             path = _zip(tmp, {"SKILL.md": b"write ops@gmail.com\n"})
-            result = zipscan.scan_zip(path, legacy_paths=set())
+            result = zipscan.scan_zip(path)
         self.assertFalse(result.ok)
         self.assertTrue(any(line.startswith("email:") for line in result.failures))
 
@@ -138,7 +138,7 @@ class ZipScanTests(unittest.TestCase):
         for body in bodies:
             with self._tmp() as tmp:
                 path = _zip(tmp, {"SKILL.md": body.encode()})
-                result = zipscan.scan_zip(path, legacy_paths=set())
+                result = zipscan.scan_zip(path)
             self.assertTrue(result.ok, (body, result.failures))
 
     def test_chat_share_and_cloud_drive_links_are_caught(self) -> None:
@@ -152,7 +152,7 @@ class ZipScanTests(unittest.TestCase):
         with self._tmp() as tmp:
             members = {"SKILL.md": b"ok\n"}
             members.update({name: (text + "\n").encode() for name, text in samples.items()})
-            result = zipscan.scan_zip(_zip(tmp, members), legacy_paths=set())
+            result = zipscan.scan_zip(_zip(tmp, members))
         blob = "\n".join(result.failures)
         self.assertEqual(sum(line.startswith("chat-share:") for line in result.failures), 3)
         self.assertEqual(sum(line.startswith("cloud-drive:") for line in result.failures), 2)
@@ -172,7 +172,7 @@ class ZipScanTests(unittest.TestCase):
         )
         with self._tmp() as tmp:
             path = _zip(tmp, {"SKILL.md": body.encode()})
-            result = zipscan.scan_zip(path, legacy_paths=set())
+            result = zipscan.scan_zip(path)
         self.assertTrue(result.ok, result.failures)
 
     def test_extra_pattern_reports_number_and_member_only(self) -> None:
@@ -183,20 +183,20 @@ class ZipScanTests(unittest.TestCase):
                 tmp,
                 {"SKILL.md": b"ok\n", "references/note.md": (marker + "\n").encode()},
             )
-            result = zipscan.scan_zip(path, legacy_paths=set(), extra_patterns=patterns)
+            result = zipscan.scan_zip(path, extra_patterns=patterns)
         self.assertEqual(result.failures, ["extra-pattern #2: references/note.md"])
         report = zipscan.format_report(result)
         self.assertNotIn(marker, report)
         self.assertNotIn("nope-zz-absent", report)
 
-    def test_legacy_corpus_mention_warns_and_new_file_fails(self) -> None:
+    def test_corpus_mention_fails_in_any_member(self) -> None:
         needle = _corpus_needle()
         with self._tmp() as tmp:
             legacy_zip = _zip(
                 tmp,
                 {"SKILL.md": f"never bundle {needle}\n".encode()},
             )
-            warned = zipscan.scan_zip(legacy_zip, legacy_paths={"SKILL.md"})
+            failed_legacy = zipscan.scan_zip(legacy_zip)
             new_zip = Path(tmp) / "new.zip"
             BUILD.write_deterministic_zip(
                 new_zip,
@@ -205,11 +205,12 @@ class ZipScanTests(unittest.TestCase):
                     "references/new-note.md": f"see {needle}\n".encode(),
                 },
             )
-            failed = zipscan.scan_zip(new_zip, legacy_paths={"SKILL.md"})
-        self.assertTrue(warned.ok)
-        self.assertEqual(warned.warning_mentions, 1)
-        self.assertTrue(any("corpus legacy" in line for line in warned.warnings))
+            failed = zipscan.scan_zip(new_zip)
+        self.assertFalse(failed_legacy.ok)
+        self.assertEqual(failed_legacy.warnings, [])
+        self.assertTrue(any(line.startswith("corpus-ref:") for line in failed_legacy.failures))
         self.assertFalse(failed.ok)
+        self.assertEqual(failed.warnings, [])
         self.assertTrue(any(line.startswith("corpus-ref:") for line in failed.failures))
 
     def test_claude_folder_layout_rejects_root_files_and_a_wrong_folder(self) -> None:
@@ -222,18 +223,18 @@ class ZipScanTests(unittest.TestCase):
                     f"{folder}/references/note.md": b"plain\n",
                 },
             )
-            ok = zipscan.scan_zip(good, legacy_paths=set(), skill_folder=folder)
+            ok = zipscan.scan_zip(good, skill_folder=folder)
             self.assertTrue(ok.ok, ok.failures)
             rooted = Path(tmp) / "root.zip"
             BUILD.write_deterministic_zip(
                 rooted,
                 {"SKILL.md": b"ok\n", f"{folder}/references/note.md": b"plain\n"},
             )
-            root_result = zipscan.scan_zip(rooted, legacy_paths=set(), skill_folder=folder)
+            root_result = zipscan.scan_zip(rooted, skill_folder=folder)
             self.assertTrue(any("zip root" in line for line in root_result.failures))
             wrong = Path(tmp) / "wrong.zip"
             BUILD.write_deterministic_zip(wrong, {"other-folder/SKILL.md": b"ok\n"})
-            wrong_result = zipscan.scan_zip(wrong, legacy_paths=set(), skill_folder=folder)
+            wrong_result = zipscan.scan_zip(wrong, skill_folder=folder)
             self.assertTrue(any("top folder" in line for line in wrong_result.failures))
             self.assertFalse(root_result.ok)
             self.assertFalse(wrong_result.ok)
@@ -241,16 +242,16 @@ class ZipScanTests(unittest.TestCase):
     def test_layout_and_size_limits(self) -> None:
         with self._tmp() as tmp:
             missing = _zip(tmp, {"README.md": b"no skill\n"})
-            missing_result = zipscan.scan_zip(missing, legacy_paths=set())
+            missing_result = zipscan.scan_zip(missing)
             nested = Path(tmp) / "nested.zip"
             BUILD.write_deterministic_zip(
                 nested,
                 {"SKILL.md": b"ok\n", "extra/SKILL.md": b"no\n"},
             )
-            nested_result = zipscan.scan_zip(nested, legacy_paths=set())
+            nested_result = zipscan.scan_zip(nested)
             huge = Path(tmp) / "huge.zip"
             BUILD.write_deterministic_zip(huge, {"SKILL.md": b"0123456789"})
-            huge_result = zipscan.scan_zip(huge, legacy_paths=set(), max_uncompressed=4)
+            huge_result = zipscan.scan_zip(huge, max_uncompressed=4)
         self.assertFalse(missing_result.ok)
         self.assertFalse(nested_result.ok)
         self.assertTrue(any(line.startswith("size:") for line in huge_result.failures))
@@ -269,7 +270,7 @@ class ZipScanTests(unittest.TestCase):
                     "/workspace/note.md",
                 ):
                     zf.writestr(name, b"x\n")
-            result = zipscan.scan_zip(dest, legacy_paths=set())
+            result = zipscan.scan_zip(dest)
         blob = "\n".join(result.failures)
         self.assertIn("parent-segment: ../SKILL.md", blob)
         self.assertIn("parent-segment: nested/../../outside.md", blob)
@@ -282,7 +283,7 @@ class ZipScanTests(unittest.TestCase):
     def test_double_dot_inside_a_name_is_not_a_parent_segment(self) -> None:
         with self._tmp() as tmp:
             path = _zip(tmp, {"SKILL.md": b"ok\n", "references/a..b.md": b"plain\n"})
-            result = zipscan.scan_zip(path, legacy_paths=set())
+            result = zipscan.scan_zip(path)
         self.assertTrue(result.ok, result.failures)
         self.assertFalse(any(line.startswith("parent-segment:") for line in result.failures))
 
@@ -292,7 +293,7 @@ class ZipScanTests(unittest.TestCase):
             with __import__("zipfile").ZipFile(dest, "w") as zf:
                 zf.writestr("SKILL.md", b"one\n")
                 zf.writestr("skill.md", b"two\n")
-            result = zipscan.scan_zip(dest, legacy_paths=set())
+            result = zipscan.scan_zip(dest)
         blob = "\n".join(result.failures)
         self.assertIn("case-duplicate:", blob)
         self.assertIn("SKILL.md", blob)
@@ -309,7 +310,7 @@ class ZipScanTests(unittest.TestCase):
                 info.create_system = 3
                 info.external_attr = 0o120777 << 16
                 zf.writestr(info, b"SKILL.md")
-            result = zipscan.scan_zip(dest, legacy_paths=set())
+            result = zipscan.scan_zip(dest)
         self.assertTrue(any(line.startswith("symlink: link.md") for line in result.failures))
         self.assertFalse(result.ok)
 
@@ -328,7 +329,7 @@ class ZipScanTests(unittest.TestCase):
             start = 30 + name_len + extra_len
             data[start + max(comp_size // 2, 1)] ^= 0xFF
             dest.write_bytes(data)
-            result = zipscan.scan_zip(dest, legacy_paths=set())
+            result = zipscan.scan_zip(dest)
         self.assertTrue(any(line.startswith("unreadable-member: SKILL.md") for line in result.failures))
         report = zipscan.format_report(result)
         self.assertIn("FAIL unreadable-member: SKILL.md", report)
@@ -341,7 +342,7 @@ class ZipScanTests(unittest.TestCase):
             with __import__("zipfile").ZipFile(dest, "w") as zf:
                 zf.writestr("SKILL.md", b"one\n")
                 zf.writestr("SKILL.md", b"two\n")
-            result = zipscan.scan_zip(dest, legacy_paths=set())
+            result = zipscan.scan_zip(dest)
         self.assertTrue(any(line.startswith("duplicate-name: SKILL.md") for line in result.failures))
 
     def test_encrypted_member_is_a_failure_not_a_crash(self) -> None:
@@ -350,21 +351,21 @@ class ZipScanTests(unittest.TestCase):
             with __import__("zipfile").ZipFile(dest, "w") as zf:
                 zf.writestr("SKILL.md", b"hidden\n")
             _mark_encrypted(dest)
-            result = zipscan.scan_zip(dest, legacy_paths=set())
+            result = zipscan.scan_zip(dest)
         self.assertTrue(any(line.startswith("encrypted:") for line in result.failures))
         self.assertFalse(result.ok)
 
     def test_workspace_fragment_in_file_text_is_caught(self) -> None:
         with self._tmp() as tmp:
             path = _zip(tmp, {"SKILL.md": b"see /workspace/notes\n"})
-            result = zipscan.scan_zip(path, legacy_paths=set())
+            result = zipscan.scan_zip(path)
         self.assertTrue(any(line.startswith("local-path:") for line in result.failures))
 
     def test_corrupt_zip_is_a_fail_line(self) -> None:
         with self._tmp() as tmp:
             dest = Path(tmp) / "bad.zip"
             dest.write_bytes(b"this is not a zip")
-            result = zipscan.scan_zip(dest, legacy_paths=set())
+            result = zipscan.scan_zip(dest)
         self.assertEqual(result.failures, ["unreadable-zip"])
         report = zipscan.format_report(result)
         self.assertIn("FAIL unreadable-zip", report)
