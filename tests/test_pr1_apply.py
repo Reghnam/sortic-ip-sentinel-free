@@ -81,6 +81,7 @@ ALLOWED_TEST_DIFFS = {
     "tests/pr1_host_fact_hashes.tsv",
     "tests/pr1_host_fact_exceptions.tsv",
     "tests/pr1_dated_host_facts.tsv",
+    "tests/pr1_own_scope_kept.tsv",
     "tests/pr1_restored_copies.tsv",
     "tests/test_corpus_rule.py",
     "tests/test_run_evals.py",
@@ -157,17 +158,22 @@ def _hash_set(path: Path, column: int) -> set[str]:
     return cache[key]
 
 
-def _peel_added_bullet(body: str, known: set[str]) -> str:
-    """Drop a '- ' marker added in front of a known sentence.
+_LIST_MARKERS = ("- ", "* ", "1. ")
 
-    A sentence whose own text already starts with '- ' stays intact, because
-    that marker is part of the hash.
+
+def _peel_added_bullet(body: str, known: set[str]) -> str:
+    """Drop a list marker added in front of a known sentence.
+
+    Markers are '- ', '* ', and '1. '. A sentence whose own text already
+    starts with that marker stays intact, because the marker is part of the hash.
     """
-    if not body.startswith("- "):
+    for prefix in _LIST_MARKERS:
+        if not body.startswith(prefix):
+            continue
+        peeled = body[len(prefix) :].strip()
+        if _sha(peeled) in known and _sha(body) not in known:
+            return peeled
         return body
-    peeled = body[2:].strip()
-    if _sha(peeled) in known and _sha(body) not in known:
-        return peeled
     return body
 
 
@@ -176,14 +182,9 @@ def _located_units(rel: str, text: str) -> list[tuple[int, str]]:
     in_front = text.startswith("---")
     fence = False
     seen_front = False
-    region = ""
     found: list[tuple[int, str]] = []
     for lineno, line in enumerate(lines, 1):
         stripped = line.strip()
-        if stripped == _VERBATIM_COPIES:
-            region = "verbatim"
-        elif stripped == _MOVED_HOST_FACTS:
-            region = "moved"
         sentences: list[str] = []
         if in_front:
             if stripped == "---":
@@ -208,10 +209,9 @@ def _located_units(rel: str, text: str) -> list[tuple[int, str]]:
             sentences = [stripped]
         else:
             body = stripped
-            if region == "verbatim":
-                body = _peel_added_bullet(body, _hash_set(ROOT / "tests" / "pr1_restored_copies.tsv", 1))
-            # A host-fact bullet counts wherever it sits in shipped content,
-            # not only under the moved-facts heading.
+            # Kept-copy and host-fact list items count wherever they sit,
+            # including outside the verbatim block and the moved-facts heading.
+            body = _peel_added_bullet(body, _hash_set(ROOT / "tests" / "pr1_restored_copies.tsv", 1))
             body = _peel_added_bullet(body, _hash_set(ROOT / "tests" / "pr1_host_fact_hashes.tsv", 0))
             sentences = sentence_split.split_sentences(body)
         for sentence in sentences:
@@ -507,6 +507,91 @@ def _host_fact_outside() -> list[tuple[str, int, str]]:
         for lineno, sentence in _located_units(rel, text):
             take(rel, lineno, sentence, dated=False)
     return hits
+
+
+_SKILL_SCOPES = {"root", "chatgpt-skill", "claude-skill", "cursor-skill", "grok-skill"}
+_SHIPPED_SKIP = {".git", "dist", "__pycache__", ".venv", "tests", "scripts"}
+OWN_SCOPE_KEPT_SHA = "caf2bafa7bf641faef07d0f1f4c5a12f4ba8fb44f25c44f5b9d57efc733f6d90"
+
+
+def _shipped_files() -> list[tuple[str, str]]:
+    found: list[tuple[str, str]] = []
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or any(part in _SHIPPED_SKIP for part in path.parts):
+            continue
+        if path.suffix.lower() not in {".md", ".txt", ".json", ".jsonl", ".py", ".yaml", ".yml"}:
+            continue
+        rel = path.relative_to(ROOT).as_posix()
+        if rel.startswith("docs/host-reads/"):
+            continue
+        found.append((rel, path.read_text(encoding="utf-8")))
+    return found
+
+
+def _outside_verbatim(text: str) -> str:
+    marker = _VERBATIM_COPIES
+    if marker in text:
+        return text[: text.index(marker)]
+    return text
+
+
+def _own_scope_kept_counts(files: list[tuple[str, str]] | None = None) -> dict[str, Counter[str]]:
+    restored = _hash_set(ROOT / "tests" / "pr1_restored_copies.tsv", 1)
+    counts: dict[str, Counter[str]] = defaultdict(Counter)
+    for rel, text in _shipped_files() if files is None else files:
+        if _scope(rel) != rel:
+            continue
+        for sentence in _units(rel, _outside_verbatim(text)):
+            digest = _sha(sentence)
+            if digest in restored:
+                counts[rel][digest] += 1
+    return counts
+
+
+def _own_scope_kept_pin() -> dict[str, Counter[str]]:
+    rows = _read_tsv(ROOT / "tests" / "pr1_own_scope_kept.tsv")
+    if rows[0] != ["file", "sha256", "count"]:
+        raise AssertionError(rows[0])
+    counts: dict[str, Counter[str]] = defaultdict(Counter)
+    for rel, digest, count in rows[1:]:
+        counts[rel][digest] = int(count)
+    return counts
+
+
+def _own_scope_kept_violations(files: list[tuple[str, str]] | None = None) -> list[tuple[str, str, int, int]]:
+    """Kept-copy counts outside the verbatim block, for files that are their own scope."""
+    live = _own_scope_kept_counts(files)
+    pin = _own_scope_kept_pin()
+    violations: list[tuple[str, str, int, int]] = []
+    for rel in sorted(set(live) | set(pin)):
+        for digest in sorted(set(live[rel]) | set(pin[rel])):
+            have = live[rel][digest]
+            need = pin[rel][digest]
+            if have != need:
+                violations.append((rel, digest, need, have))
+    return violations
+
+
+def _skill_scope_kept_gaps(files: list[tuple[str, str]] | None = None) -> list[tuple[str, str, int, int]]:
+    """Scope totals for restored copies, including list items outside the verbatim block."""
+    rows = _read_tsv(ROOT / "tests" / "pr1_restored_copies.tsv")[1:]
+    restored = {row[1] for row in rows}
+    bags: dict[str, Counter[str]] = defaultdict(Counter)
+    for rel, text in _shipped_files() if files is None else files:
+        scope = _scope(rel)
+        if scope not in _SKILL_SCOPES:
+            continue
+        for sentence in _units(rel, text):
+            digest = _sha(sentence)
+            if digest in restored:
+                bags[scope][digest] += 1
+    gaps: list[tuple[str, str, int, int]] = []
+    for scope, digest, _main, _before, head, _dest in rows:
+        have = bags[scope][digest]
+        need = int(head)
+        if have != need:
+            gaps.append((scope, digest, need, have))
+    return gaps
 
 
 class ApplyGatesTest(unittest.TestCase):
@@ -1028,6 +1113,77 @@ class ApplyGatesTest(unittest.TestCase):
             )
         finally:
             path.write_text(original, encoding="utf-8")
+
+    def test_kept_copies_match_scope_and_own_scope_pins(self) -> None:
+        self.assertEqual(_skill_scope_kept_gaps(), [])
+        self.assertEqual(_own_scope_kept_violations(), [])
+        pin = _own_scope_kept_pin()
+        body = [
+            f"{rel}\t{digest}\t{pin[rel][digest]}"
+            for rel in sorted(pin)
+            for digest in sorted(pin[rel])
+        ]
+        self.assertEqual(_sha("\n".join(body)), OWN_SCOPE_KEPT_SHA)
+        self.assertIn("EXEC-SUMMARY.md", pin)
+        self.assertIn("LAUNCH.md", pin)
+
+    def test_kept_copy_plants_outside_the_block_fail(self) -> None:
+        rows = _read_tsv(ROOT / "tests" / "pr1_restored_copies.tsv")[1:]
+        digest = next(row[1] for row in rows if row[0] == "root")
+        source = (ROOT / "references" / "output-language-hygiene.md").read_text(encoding="utf-8")
+        sentence = next(
+            item
+            for item in _units("references/output-language-hygiene.md", source)
+            if _sha(item) == digest
+        )
+        styles = {
+            "plain": sentence + "\n",
+            "dash": "- " + sentence + "\n",
+            "star": "* " + sentence + "\n",
+            "number": "1. " + sentence + "\n",
+        }
+        targets = (
+            ("EXEC-SUMMARY.md", "own"),
+            ("LAUNCH.md", "own"),
+            ("SKILL.md", "skill"),
+        )
+        files = _shipped_files()
+        for rel, kind in targets:
+            for style, block in styles.items():
+                planted = [(path, text + block) if path == rel else (path, text) for path, text in files]
+                if kind == "own":
+                    violations = _own_scope_kept_violations(planted)
+                    self.assertTrue(
+                        any(item[0] == rel and item[1] == digest and item[3] == item[2] + 1 for item in violations),
+                        (rel, style, digest),
+                    )
+                else:
+                    gaps = _skill_scope_kept_gaps(planted)
+                    self.assertTrue(
+                        any(item[0] == "root" and item[1] == digest and item[3] == item[2] + 1 for item in gaps),
+                        (rel, style, digest),
+                    )
+        self.assertEqual(_own_scope_kept_violations(files), [])
+        self.assertEqual(_skill_scope_kept_gaps(files), [])
+
+    def test_planted_host_fact_star_and_number_bullets_fail(self) -> None:
+        digest = self.host_facts[0][0]
+        text = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
+        sentence = next(item for item in _units("docs/host-reads/ROLLING.md", text) if _sha(item) == digest)
+        path = ROOT / "HITL-LUNCH.md"
+        original = path.read_text(encoding="utf-8")
+        for prefix in ("* ", "1. "):
+            lines = original.splitlines(keepends=True)
+            lines.insert(len(lines) // 2, f"{prefix}{sentence}\n")
+            path.write_text("".join(lines), encoding="utf-8")
+            try:
+                violations = _host_fact_outside()
+                self.assertTrue(
+                    any(item[0] == "HITL-LUNCH.md" and item[2] == digest for item in violations),
+                    (prefix, digest),
+                )
+            finally:
+                path.write_text(original, encoding="utf-8")
 
     def test_restored_copy_record_matches_the_tree(self) -> None:
         path = ROOT / "tests" / "pr1_restored_copies.tsv"
