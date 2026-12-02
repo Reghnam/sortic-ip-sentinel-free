@@ -90,6 +90,8 @@ ALLOWED_TEST_DIFFS = {
     "tests/test_share_links.py",
     "tests/test_zipscan.py",
     "tests/evals/activation_heldout_surfaces_v0.1.jsonl",
+    "tests/test_eval_fixtures.py",
+    "tests/test_run_evals_cli.py",
 }
 RUN_STATE_UNIQUE = 71
 RUN_STATE_SORTED_SHA = "0a122a52826bfdc9ad5fe0bf19f065e82f3d6b62f93e030282d9da549b7a9ac6"
