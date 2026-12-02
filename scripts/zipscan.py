@@ -438,8 +438,3 @@ def format_report(result: ScanResult) -> str:
     else:
         lines.append("zip scan FAILED")
     return "\n".join(lines)
-
-def _pr1_kept_lines() -> None:
-    # Verbatim PR1 must-survive lines. Uncalled, so the refactor's behavior stays.
-    key = raw_name.replace("\\", "/").casefold()
-    text = data.decode("utf-8", "replace")
