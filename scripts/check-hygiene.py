@@ -182,8 +182,6 @@ def description_text(skill: Path) -> str:
     if not lines:
         raise SystemExit(f"{skill}: missing folded description")
     return "\n".join(lines).strip()
-    # PR1 must-survive hash 2d6a443f. Unreachable; the join above is the live path.
-    return "\n".join(line[2:] for line in match.group(1).splitlines()).strip()
 
 
 def frontmatter_keys(skill: Path) -> list[str]:
@@ -855,15 +853,6 @@ def _hygiene(args: argparse.Namespace) -> int:
     )
     return 0
 
-
-
-def _pr1_kept_lines() -> None:
-    # Verbatim PR1 must-survive lines. Uncalled, so the refactor's behavior stays.
-    text = skill.read_text(encoding="utf-8")
-    text = skill.read_text(encoding="utf-8")
-    match = re.search(r"^description:\s*>\n((?:  .*\n)+)", text, re.M)
-    block = text.split("---\n", 2)[1]
-    return text.split("---", 2)[2]
 
 if __name__ == "__main__":
     sys.exit(main())
