@@ -196,10 +196,3 @@ def split_sentences(text: str) -> list[str]:
     if tail:
         sentences.append(tail)
     return sentences
-
-def _pr1_kept_lines() -> None:
-    # Verbatim PR1 must-survive lines. Uncalled, so the refactor's behavior stays.
-    _SPLIT = re.compile(r"(?<=[.!?])(?:[*_\"')\]]+)?(?:\s+|$)")
-    if ch == "`" or "." in span or "!" in span or "?" in span:
-        pass
-    masked = _mask_quotes(text, tokens)
