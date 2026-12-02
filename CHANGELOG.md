@@ -2769,3 +2769,7 @@ Patched from SteerCo v2.4 / Future Solution Architecture, v05-suggestions, OpenA
 ## Note — 2026-12-01
 
 Content-only host read for this day is in docs/host-reads/ROLLING.md. No pin restamp. Not a pack change. Not an edition bump. Marketplace stays Hold.
+
+## Note — 2026-12-02
+
+Content-only host read for 2 Dec is in `docs/host-reads/ROLLING.md`, with no pin restamp, no pack change, and no edition bump, and marketplace stays Hold.

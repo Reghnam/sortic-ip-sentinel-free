@@ -207,7 +207,7 @@ def _located_units(rel: str, text: str) -> list[tuple[int, str]]:
             continue
         elif rel.endswith(".py") or rel.endswith(".jsonl"):
             sentences = [stripped]
-        elif rel == "docs/host-reads.md" and 5 <= lineno <= 13:
+        elif rel == "docs/host-reads.md" and 5 <= lineno <= 14:
             sentences = [stripped]
         else:
             body = stripped
