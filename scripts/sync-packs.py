@@ -110,6 +110,7 @@ def read_packs(root: Path) -> tuple[str, ...]:
     names = tuple(re.findall(r'"([^"]+)"', match.group(1)))
     if not names:
         raise SystemExit("scripts/check-hygiene.py PACKS is empty")
+    validate_pack_names(names)
     return names
 
 
