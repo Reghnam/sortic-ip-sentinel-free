@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -161,6 +162,74 @@ class FreshnessTests(unittest.TestCase):
         self.assertIn("extra pattern #1", completed.stdout)
         self.assertNotIn(token, completed.stdout)
         self.assertNotIn(token, completed.stderr)
+
+    def test_malformed_url_ports_are_reported_without_crashing(self) -> None:
+        data = baseline()
+        data["sources"] = [
+            {"label": "EUIPO", "url": "https://euipo.europa.eu:not-a-port/page"},
+            {"label": "national office page", "url": "https://www.upv.gov.cz/sluzby/cosme-fund"},
+        ]
+        errors = claim_rules.validate_window(data, TODAY)
+        self.assertTrue(any("port" in error for error in errors), errors)
+
+        data = baseline()
+        data["facts_allowed"] = list(data["facts_allowed"]) + [
+            "see https://euipo.europa.eu:99999/page"
+        ]
+        errors = claim_rules.validate_window(data, TODAY)
+        self.assertTrue(any("allow-list" in error for error in errors), errors)
+
+
+def _load_hygiene():
+    script = SCRIPTS / "check-hygiene.py"
+    spec = importlib.util.spec_from_file_location("check_hygiene_helpers", script)
+    if spec is None or spec.loader is None:
+        raise AssertionError(f"cannot load {script}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+HYGIENE = _load_hygiene()
+
+
+class HygieneHelperTests(unittest.TestCase):
+    def test_frontmatter_requires_a_closing_delimiter(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            skill = Path(raw) / "SKILL.md"
+            skill.write_text("---\nname: demo\ndescription: >\n  text\n", encoding="utf-8")
+            for helper in (
+                HYGIENE.frontmatter_keys,
+                HYGIENE.body_after_frontmatter,
+                HYGIENE.description_text,
+            ):
+                with self.subTest(helper=helper.__name__):
+                    with self.assertRaisesRegex(SystemExit, "closing YAML frontmatter"):
+                        helper(skill)
+
+    def test_folded_description_accepts_strip_chomping(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            skill = Path(raw) / "SKILL.md"
+            skill.write_text(
+                "---\nname: demo\ndescription: >-\n  First line.\n  Second line.\n---\n# Body\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(HYGIENE.frontmatter_keys(skill), ["name", "description"])
+            self.assertEqual(HYGIENE.description_text(skill), "First line.\nSecond line.")
+            self.assertEqual(HYGIENE.body_after_frontmatter(skill), "# Body\n")
+
+    def test_empty_changelog_reports_a_missing_heading(self) -> None:
+        self.assertIsNone(HYGIENE.current_edition_lines(""))
+        self.assertEqual(
+            HYGIENE.changelog_read_findings(""),
+            ["current edition heading is missing"],
+        )
+
+    def test_zip_edition_boundary_shapes(self) -> None:
+        self.assertEqual(HYGIENE.zip_edition("pack-v0.5.82-free.zip"), "0.5.82-free")
+        self.assertEqual(HYGIENE.zip_edition("pack-v2.zip"), "2")
+        self.assertIsNone(HYGIENE.zip_edition("pack-v.zip"))
+        self.assertIsNone(HYGIENE.zip_edition("pack-version.zip"))
 
 
 if __name__ == "__main__":

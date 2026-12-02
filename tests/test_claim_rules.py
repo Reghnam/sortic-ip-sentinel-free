@@ -457,6 +457,19 @@ class ClaimRuleTests(unittest.TestCase):
         self.assertNotIn("UnicodeDecodeError", blob)
         self.assertNotIn(str(outside), blob)
 
+    def test_claim_scan_reports_non_utf8_text_instead_of_crashing(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            (root / "README.md").write_bytes(b"\xff\xfe")
+            (root / "SKILL.md").write_text("Not legal advice.\n", encoding="utf-8")
+            for pack in claim_rules.PACK_DIRS:
+                (root / pack).mkdir()
+                (root / pack / "SKILL.md").write_text(
+                    "Not legal advice.\n", encoding="utf-8"
+                )
+            scan = claim_rules.scan_claims(root)
+        self.assertIn("claim file is not utf-8: README.md", scan.errors)
+
     def test_tip_scan_reports_seeded_address(self) -> None:
         address = "person@example.com"
         cases = (

@@ -108,6 +108,32 @@ class RunEvalTests(unittest.TestCase):
         self.assertIn("failed", text)
         self.assertNotIn("\nok", text)
 
+    def test_empty_fixture_file_fails_with_a_specific_error(self) -> None:
+        root = Path(tempfile.mkdtemp())
+        _write(root / "SKILL.md", SKILL)
+        _write(root / "tests" / "evals" / "empty.jsonl", " \n\t\n")
+        text, code = RUN.render(root)
+        self.assertEqual(code, 1)
+        self.assertIn("tests/evals/empty.jsonl: file has no fixtures", text)
+        self.assertTrue(text.endswith("failed"))
+
+    def test_non_utf8_fixture_fails_without_a_traceback(self) -> None:
+        root = Path(tempfile.mkdtemp())
+        _write(root / "SKILL.md", SKILL)
+        fixture = root / "tests" / "evals" / "bad.jsonl"
+        fixture.parent.mkdir(parents=True, exist_ok=True)
+        fixture.write_bytes(b"\xff\xfe\n")
+        text, code = RUN.render(root)
+        self.assertEqual(code, 1)
+        self.assertEqual(text, "error: tests/evals/bad.jsonl: file is not utf-8\nfailed")
+
+    def test_missing_fixture_directory_fails_cleanly(self) -> None:
+        root = Path(tempfile.mkdtemp())
+        _write(root / "SKILL.md", SKILL)
+        text, code = RUN.render(root)
+        self.assertEqual(code, 1)
+        self.assertEqual(text, "error: tests/evals has no jsonl fixtures\nfailed")
+
     def test_duplicate_ids_fail(self) -> None:
         root = Path(tempfile.mkdtemp())
         _write(root / "SKILL.md", SKILL)
@@ -223,6 +249,59 @@ class RunEvalTests(unittest.TestCase):
         self.assertNotIn("email", phrases)
         self.assertNotIn("show", phrases)
         self.assertNotIn("post", phrases)
+
+    def test_folded_fields_accept_strip_chomping_and_no_final_newline(self) -> None:
+        text = 'when-to-use: >-\n  Triggers: "  protect   the IP ", "PATENT", "patent".'
+        self.assertEqual(
+            RUN.folded_field(text, "when-to-use"),
+            'Triggers: " protect the IP ", "PATENT", "patent".',
+        )
+        self.assertEqual(RUN.parse_trigger_phrases(text), ["PATENT", "protect the IP"])
+
+    def test_phrase_boundaries_use_unicode_word_characters(self) -> None:
+        self.assertTrue(RUN.phrase_matches("¿Patent? Sí.", "patent"))
+        self.assertTrue(RUN.phrase_matches("pre-patent review", "patent"))
+        self.assertFalse(RUN.phrase_matches("patenté", "patent"))
+        self.assertFalse(RUN.phrase_matches("pre_patent_review", "patent"))
+
+    def test_missing_skill_and_empty_trigger_list_fail(self) -> None:
+        rows = [
+            _row("act-001", "L0", "debug"),
+            _row("act-002", "L1", "private"),
+            _row("act-003", "L2", "demo"),
+            _row("act-004", "L3", "protect"),
+        ]
+        root = Path(tempfile.mkdtemp())
+        _write(root / "tests" / "evals" / "cases.jsonl", _jsonl(rows))
+        text, code = RUN.render(root)
+        self.assertEqual(code, 1)
+        self.assertEqual(text, "error: SKILL.md is missing\nfailed")
+
+        _write(root / "SKILL.md", "---\nname: demo\n---\n# Demo\n")
+        text, code = RUN.render(root)
+        self.assertEqual(code, 1)
+        self.assertEqual(text, "error: SKILL.md has no trigger phrases\nfailed")
+
+    def test_non_utf8_skill_files_fail_cleanly(self) -> None:
+        rows = [
+            _row("act-001", "L0", "debug"),
+            _row("act-002", "L1", "private"),
+            _row("act-003", "L2", "protect the IP"),
+            _row("act-004", "L3", "patent"),
+        ]
+        root = self._tree(rows)
+        (root / "SKILL.md").write_bytes(b"\xff")
+        text, code = RUN.render(root)
+        self.assertEqual(code, 1)
+        self.assertEqual(text, "error: SKILL.md is not utf-8\nfailed")
+
+        _write(root / "SKILL.md", SKILL)
+        claude = root / "claude-skill" / "SKILL.md"
+        claude.parent.mkdir(parents=True, exist_ok=True)
+        claude.write_bytes(b"\xff")
+        text, code = RUN.render(root)
+        self.assertEqual(code, 1)
+        self.assertEqual(text, "error: claude-skill/SKILL.md is not utf-8\nfailed")
 
     def test_description_sentence_is_not_a_trigger_source(self) -> None:
         phrases = RUN.parse_trigger_phrases(SKILL)
@@ -470,6 +549,20 @@ class RunEvalTests(unittest.TestCase):
         self.assertIn("recall: caught=2 moments=2 floor=21/25", text)
         self.assertTrue(text.endswith("ok"))
 
+    def test_recall_floor_uses_exact_boundary_arithmetic(self) -> None:
+        self.assertTrue(RUN.recall_meets_floor(21, 25, (21, 25)))
+        self.assertTrue(RUN.recall_meets_floor(42, 50, (21, 25)))
+        self.assertFalse(RUN.recall_meets_floor(20, 25, (21, 25)))
+        self.assertFalse(RUN.recall_meets_floor(83, 99, (21, 25)))
+
+    def test_empty_keyword_report_has_zero_scores(self) -> None:
+        lines, stats = RUN.keyword_report([], ["patent"])
+        self.assertEqual(lines, [])
+        self.assertEqual(
+            stats,
+            {"false_positive": 0, "missed": 0, "moments": 0, "caught": 0},
+        )
+
     def test_held_out_miss_is_report_only(self) -> None:
         text, code = self._gated(
             "activation_heldout_v0.1.jsonl",
@@ -517,6 +610,97 @@ class RunEvalTests(unittest.TestCase):
             "error: false-positive=1 in root tests/evals/activation_l0_generic_v0.1.jsonl",
             text,
         )
+
+
+def _load_scan_config():
+    script = ROOT / "scripts" / "scan-config.py"
+    spec = importlib.util.spec_from_file_location("scan_config_tests", script)
+    if spec is None or spec.loader is None:
+        raise AssertionError(f"cannot load {script}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+SCAN = _load_scan_config()
+
+
+def _scan_config(paths: str = "paths = [\n  'skip-me',\n]\n") -> str:
+    return (
+        'title = "fixture"\n'
+        "[allowlist]\n"
+        'description = "global"\n'
+        + paths
+        + "regexes = ['keep-global-regex']\n"
+        "[[rules]]\n"
+        'id = "one"\n'
+        "[[rules.allowlists]]\n"
+        "paths = ['keep-rule-path']\n"
+    )
+
+
+class ScanConfigTests(unittest.TestCase):
+    def test_extract_rejects_missing_duplicate_and_unbounded_prefixes(self) -> None:
+        with self.assertRaisesRegex(SystemExit, "prefix missing"):
+            SCAN.extract_embedded_config(b"plain binary")
+        with self.assertRaisesRegex(SystemExit, "not unique"):
+            SCAN.extract_embedded_config(SCAN.PREFIX + b"a\x00" + SCAN.PREFIX + b"b\x00")
+        with self.assertRaisesRegex(SystemExit, "not bounded"):
+            SCAN.extract_embedded_config(SCAN.PREFIX + b"no nul")
+
+    def test_extract_rejects_invalid_utf8_cleanly(self) -> None:
+        with self.assertRaisesRegex(SystemExit, "not utf-8"):
+            SCAN.extract_embedded_config(SCAN.PREFIX + b"\xff\x00")
+
+    def test_extract_returns_exact_embedded_region(self) -> None:
+        blob = SCAN.PREFIX + _scan_config().encode("utf-8")
+        self.assertEqual(
+            SCAN.extract_embedded_config(b"header" + blob + b"\x00trailer"),
+            blob,
+        )
+
+    def test_single_line_global_paths_are_removed(self) -> None:
+        source = _scan_config("paths = ['skip-me']\n")
+        rendered = SCAN.render_config(source.encode("utf-8")).decode("utf-8")
+        self.assertNotIn("skip-me", rendered)
+        self.assertIn("keep-rule-path", rendered)
+        self.assertIn("keep-global-regex", rendered)
+
+    def test_malformed_rule_shapes_fail_with_a_controlled_error(self) -> None:
+        source = "rules = ['bad']\n[allowlist]\npaths = ['skip']\n"
+        with self.assertRaisesRegex(SystemExit, "rules must be tables"):
+            SCAN.render_config(source.encode("utf-8"))
+
+    def test_guarded_output_name_check_is_case_insensitive(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            source = root / "embedded.toml"
+            source.write_bytes(_scan_config().encode("utf-8"))
+            for name in (".gitleaks.toml", ".GITLEAKS.toml", ".GitLeaks-custom.toml"):
+                with self.subTest(name=name):
+                    with self.assertRaisesRegex(SystemExit, "guarded config name"):
+                        SCAN.main(["--input", str(source), "--output", str(root / name)])
+
+    def test_main_writes_a_normal_output_and_requires_its_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            source = root / "embedded.toml"
+            source.write_bytes(_scan_config().encode("utf-8"))
+            output = root / "scan-config.toml"
+            self.assertEqual(
+                SCAN.main(["--input", str(source), "--output", str(output)]),
+                0,
+            )
+            self.assertNotIn("skip-me", output.read_text(encoding="utf-8"))
+            with self.assertRaisesRegex(SystemExit, "directory is missing"):
+                SCAN.main(
+                    [
+                        "--input",
+                        str(source),
+                        "--output",
+                        str(root / "missing" / "scan-config.toml"),
+                    ]
+                )
 
 
 if __name__ == "__main__":
