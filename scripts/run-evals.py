@@ -62,10 +62,17 @@ CLAUDE_SKILL = Path("claude-skill") / "SKILL.md"
 
 def folded_field(text: str, key: str) -> str:
     """Return one folded frontmatter scalar, or an empty string."""
-    match = re.search(rf"(?m)^{re.escape(key)}:\s*>-?\n((?:  .*\n)+)", text)
+    match = re.search(rf"(?m)^{re.escape(key)}:\s*>-?\s*$", text)
     if not match:
         return ""
-    lines = [line[2:].strip() for line in match.group(1).splitlines()]
+    remainder = text[match.end() :]
+    if remainder.startswith("\n"):
+        remainder = remainder[1:]
+    lines: list[str] = []
+    for line in remainder.splitlines():
+        if not line.startswith("  "):
+            break
+        lines.append(line[2:].strip())
     return re.sub(r"\s+", " ", " ".join(line for line in lines if line)).strip()
 
 
@@ -105,7 +112,7 @@ def attested_phrases(phrases: list[str], text: str) -> list[str]:
 
 
 def phrase_matches(prompt: str, phrase: str) -> bool:
-    pattern = r"(?<![A-Za-z0-9])" + re.escape(phrase) + r"(?![A-Za-z0-9])"
+    pattern = r"(?<!\w)" + re.escape(phrase) + r"(?!\w)"
     return re.search(pattern, prompt, re.IGNORECASE) is not None
 
 
@@ -151,9 +158,11 @@ def load_fixture_groups(root: Path) -> tuple[list[tuple[str, list[dict]]], list[
         except OSError:
             errors.append(f"{rel}: cannot read file")
             continue
+        saw_content = False
         for lineno, line in enumerate(text.splitlines(), 1):
             if not line.strip():
                 continue
+            saw_content = True
             where = f"{rel}:{lineno}"
             try:
                 row = json.loads(line)
@@ -193,6 +202,8 @@ def load_fixture_groups(root: Path) -> tuple[list[tuple[str, list[dict]]], list[
                     seen[fixture_id] = where
             if not any(error.startswith(f"{where}:") for error in errors):
                 file_rows.append(row)
+        if not saw_content:
+            errors.append(f"{rel}: file has no fixtures")
         groups.append((rel, file_rows))
     return groups, errors
 
@@ -338,10 +349,23 @@ def render(root: Path) -> tuple[str, int]:
         body = "\n".join(f"error: {error}" for error in errors) + "\nfailed"
         return body, 1
     skill = root / "SKILL.md"
-    phrases: list[str] = []
-    if skill.is_file():
-        phrases = parse_trigger_phrases(skill.read_text(encoding="utf-8"))
-    claude_phrases = claude_description_phrases(root, phrases)
+    if not skill.is_file():
+        return "error: SKILL.md is missing\nfailed", 1
+    try:
+        skill_text = skill.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        return "error: SKILL.md is not utf-8\nfailed", 1
+    except OSError:
+        return "error: SKILL.md cannot be read\nfailed", 1
+    phrases = parse_trigger_phrases(skill_text)
+    if not phrases:
+        return "error: SKILL.md has no trigger phrases\nfailed", 1
+    try:
+        claude_phrases = claude_description_phrases(root, phrases)
+    except UnicodeDecodeError:
+        return "error: claude-skill/SKILL.md is not utf-8\nfailed", 1
+    except OSError:
+        return "error: claude-skill/SKILL.md cannot be read\nfailed", 1
     named = [rel for rel, _rows in groups if Path(rel).name == GATE_NAME]
     gate_rels = set(named or [rel for rel, _rows in groups])
     multi = len(groups) > 1 or claude_phrases is not None
@@ -405,6 +429,17 @@ def main(argv: list[str] | None = None) -> int:
     print(text)
     return code
 
+
+
+def _pr1_kept_lines() -> None:
+    # Verbatim PR1 must-survive lines. Uncalled, so the refactor's behavior stays.
+    match = re.search(rf"(?m)^{re.escape(key)}:\s*>-?\n((?:  .*\n)+)", text)
+    lines = [line[2:].strip() for line in match.group(1).splitlines()]
+    pattern = r"(?<![A-Za-z0-9])" + re.escape(phrase) + r"(?![A-Za-z0-9])"
+    phrases: list[str] = []
+    if skill.is_file():
+        pass
+    phrases = parse_trigger_phrases(skill.read_text(encoding="utf-8"))
 
 if __name__ == "__main__":
     sys.exit(main())

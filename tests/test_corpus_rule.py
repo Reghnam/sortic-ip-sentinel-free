@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,6 +14,7 @@ if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
 import claim_rules  # noqa: E402
+import sentence_split  # noqa: E402
 import zipscan  # noqa: E402
 
 
@@ -66,6 +68,86 @@ class CorpusRuleTests(unittest.TestCase):
         self.assertEqual(errors, [])
         blob = "\n".join(errors)
         self.assertNotIn("scripts/check-hygiene.py", blob)
+
+
+def _zip(tmp: Path, members: dict[str, bytes]) -> Path:
+    dest = Path(tmp) / "sample.zip"
+    with zipfile.ZipFile(dest, "w") as handle:
+        for name, data in members.items():
+            handle.writestr(name, data)
+    return dest
+
+
+class SentenceSplitBoundaryTests(unittest.TestCase):
+    def test_empty_and_none_inputs_return_no_sentences(self) -> None:
+        self.assertEqual(sentence_split.split_sentences(""), [])
+        self.assertEqual(sentence_split.split_sentences(" \n\t"), [])
+        self.assertEqual(sentence_split.split_sentences(None), [])
+
+    def test_private_use_token_text_round_trips_without_crashing(self) -> None:
+        marker = "\ue0000\ue001"
+        text = f"Keep {marker} unchanged. Then continue."
+        self.assertEqual(
+            sentence_split.split_sentences(text),
+            [f"Keep {marker} unchanged.", "Then continue."],
+        )
+
+    def test_unicode_sentence_marks_and_quotes(self) -> None:
+        text = "準備完了。 次へ！ 最後？"
+        self.assertEqual(
+            sentence_split.split_sentences(text),
+            ["準備完了。", "次へ！", "最後？"],
+        )
+        quoted = "Start. She said “待って。 続けて！” Then left."
+        self.assertEqual(
+            sentence_split.split_sentences(quoted),
+            ["Start.", "She said “待って。 続けて！” Then left."],
+        )
+
+
+class ZipScanBoundaryTests(unittest.TestCase):
+    def test_unicode_normalization_variant_names_are_caught(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "unicode-case.zip"
+            with zipfile.ZipFile(dest, "w") as handle:
+                handle.writestr("SKILL.md", b"ok\n")
+                handle.writestr("references/caf\u00e9.md", b"one\n")
+                handle.writestr("references/cafe\u0301.md", b"two\n")
+            result = zipscan.scan_zip(dest)
+        blob = "\n".join(result.failures)
+        self.assertIn("case-duplicate:", blob)
+        self.assertIn("references/caf\u00e9.md", blob)
+        self.assertIn("references/cafe\u0301.md", blob)
+        self.assertFalse(result.ok)
+
+    def test_non_utf8_member_is_a_failure_not_replacement_text(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _zip(Path(tmp), {"SKILL.md": b"ok\n", "references/bad.md": b"plain\xfftext"})
+            result = zipscan.scan_zip(path)
+        self.assertIn("non-utf8: references/bad.md", result.failures)
+        self.assertFalse(result.ok)
+
+    def test_size_and_file_count_limits_are_inclusive(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _zip(Path(tmp), {"SKILL.md": b"abc"})
+            exact = zipscan.scan_zip(
+                path,
+                max_files=1,
+                max_uncompressed=3,
+            )
+            over_files = zipscan.scan_zip(
+                path,
+                max_files=0,
+                max_uncompressed=3,
+            )
+            over_bytes = zipscan.scan_zip(
+                path,
+                max_files=1,
+                max_uncompressed=2,
+            )
+        self.assertTrue(exact.ok, exact.failures)
+        self.assertTrue(any("files (limit 0)" in item for item in over_files.failures))
+        self.assertTrue(any("bytes (limit 2)" in item for item in over_bytes.failures))
 
 
 if __name__ == "__main__":

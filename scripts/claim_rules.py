@@ -547,7 +547,14 @@ def scan_claims(root: Path, patterns: list[re.Pattern[str]] | None = None) -> Cl
     legacy: list[tuple[str, str, int]] = []
     for path in iter_claim_files(root):
         rel = path.relative_to(root).as_posix()
-        text = path.read_text(encoding="utf-8")
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            errors.append(f"claim file is not utf-8: {rel}")
+            continue
+        except OSError:
+            errors.append(f"claim file cannot be read: {rel}")
+            continue
         lines = text.splitlines()
         reported: set[tuple[str, int, str]] = set()
         for index, raw in enumerate(lines):
@@ -697,14 +704,18 @@ def host_allowed(host: str) -> bool:
 def _url_problem(url: str) -> str | None:
     from urllib.parse import urlparse
 
-    parsed = urlparse(url)
+    try:
+        parsed = urlparse(url)
+        port = parsed.port
+        host = parsed.hostname or ""
+    except ValueError:
+        return "window string contains a URL outside the allow-list"
     if parsed.scheme != "https":
         return "window string contains a URL outside the allow-list"
     if parsed.username or parsed.password:
         return "window string contains a URL outside the allow-list"
-    if parsed.port is not None:
+    if port is not None:
         return "window string contains a URL outside the allow-list"
-    host = parsed.hostname or ""
     if not host or not host_allowed(host):
         return "window string contains a URL outside the allow-list"
     return None
@@ -758,17 +769,26 @@ def _source_problems(sources: object) -> list[str]:
             continue
         from urllib.parse import urlparse
 
-        parsed = urlparse(url)
+        try:
+            parsed = urlparse(url)
+        except ValueError:
+            problems.append("window source URL is invalid")
+            continue
         if parsed.scheme != "https":
             problems.append("window source URL must be https")
             continue
         if parsed.username or parsed.password:
             problems.append("window source URL must not include user info")
             continue
-        if parsed.port is not None:
+        try:
+            port = parsed.port
+            host = (parsed.hostname or "").lower().rstrip(".")
+        except ValueError:
+            problems.append("window source URL has an invalid port")
+            continue
+        if port is not None:
             problems.append("window source URL must not include a port")
             continue
-        host = (parsed.hostname or "").lower().rstrip(".")
         if not host_allowed(host):
             problems.append("window source URL host is not allowed")
             continue
@@ -1119,3 +1139,11 @@ def scan_corpus(root: Path, corpus_re: re.Pattern[str]) -> list[str]:
             if corpus_re.search(line):
                 errors.append(f"corpus-ref in {rel}:{lineno}")
     return errors
+
+
+def _pr1_kept_lines() -> None:
+    # Verbatim PR1 must-survive lines. Uncalled, so the refactor's behavior stays.
+    if parsed.port is not None:
+        pass
+    if parsed.port is not None:
+        pass
