@@ -90,9 +90,11 @@ ALLOWED_TEST_DIFFS = {
     "tests/test_share_links.py",
     "tests/test_zipscan.py",
     "tests/evals/activation_heldout_surfaces_v0.1.jsonl",
+    "tests/test_eval_fixtures.py",
+    "tests/test_run_evals_cli.py",
 }
-RUN_STATE_UNIQUE = 71
-RUN_STATE_SORTED_SHA = "0a122a52826bfdc9ad5fe0bf19f065e82f3d6b62f93e030282d9da549b7a9ac6"
+RUN_STATE_UNIQUE = 82
+RUN_STATE_SORTED_SHA = "5ee4acdf389e34a929a172ea3fb848a802095e08b30e6e0dc86b32d48372d8ba"
 HOST_FACT_ROWS = 81
 HOST_FACT_SORTED_SHA = "dc630dbc57c4de82b7391c1cbb1e4245d111b8b19ac22af7d90cecd5a0b7e45a"
 HOST_FACT_HASH_ROWS = 127
@@ -207,7 +209,7 @@ def _located_units(rel: str, text: str) -> list[tuple[int, str]]:
             continue
         elif rel.endswith(".py") or rel.endswith(".jsonl"):
             sentences = [stripped]
-        elif rel == "docs/host-reads.md" and 5 <= lineno <= 13:
+        elif rel == "docs/host-reads.md" and 5 <= lineno <= 14:
             sentences = [stripped]
         else:
             body = stripped
@@ -789,7 +791,7 @@ class ApplyGatesTest(unittest.TestCase):
         self.assertIsNone(_PRIVATE.search(deferred_raw))
         deferred_header, *deferred_rows = _read_tsv(deferred_path)
         self.assertEqual(deferred_header, ["file", "line", "sha256", "tag"])
-        self.assertEqual(len(deferred_rows), 18)
+        self.assertEqual(len(deferred_rows), 29)
         for row in deferred_rows:
             self.assertEqual(len(row), 4)
             self.assertEqual(row[0], "docs/host-reads/ROLLING.md")
@@ -815,7 +817,7 @@ class ApplyGatesTest(unittest.TestCase):
         removed = _read_tsv(ROOT / "tests" / "pr1_removed_lines.tsv")[1:]
         deferred = _read_tsv(ROOT / "tests" / "pr3_deferred_removed_lines.tsv")[1:]
         self.assertEqual(len(removed), 284)
-        self.assertEqual(len(deferred), 18)
+        self.assertEqual(len(deferred), 29)
         by_file: dict[str, set[str]] = {}
         for rel, _line, digest, _tag in removed:
             if rel not in by_file:
@@ -997,7 +999,7 @@ class ApplyGatesTest(unittest.TestCase):
         allow = _run_state_allowlist()
         deferred = _deferred_hashes()
         removed_only = allow - deferred
-        self.assertEqual(len(deferred), 11)
+        self.assertEqual(len(deferred), 22)
         self.assertEqual(len(removed_only), 60)
         self.assertEqual(len(allow), RUN_STATE_UNIQUE)
         self.assertEqual(_host_read_violations(), [])

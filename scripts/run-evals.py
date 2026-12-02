@@ -156,7 +156,7 @@ def load_fixture_groups(root: Path) -> tuple[list[tuple[str, list[dict]]], list[
             errors.append(f"{rel}: file is not utf-8")
             continue
         except OSError:
-            errors.append(f"{rel}: file cannot be read")
+            errors.append(f"{rel}: cannot read file")
             continue
         saw_content = False
         for lineno, line in enumerate(text.splitlines(), 1):
@@ -179,6 +179,8 @@ def load_fixture_groups(root: Path) -> tuple[list[tuple[str, list[dict]]], list[
                 errors.append(f"{where}: id is not a non-empty string")
             if "prompt" in row and not isinstance(row["prompt"], str):
                 errors.append(f"{where}: prompt is not a string")
+            elif "prompt" in row and not row["prompt"].strip():
+                errors.append(f"{where}: prompt is empty")
             level = row.get("expected_level")
             if "expected_level" in row and level not in LEVELS:
                 errors.append(f"{where}: expected_level is not L0, L1, L2, or L3")
