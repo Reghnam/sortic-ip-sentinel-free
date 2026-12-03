@@ -2,6 +2,7 @@
 
 These notes used to sit at the top of README.md (the CLI-version and release-read list). They are not install steps.
 
+- A 3 Dec alpha is not the Latest badge; Latest is still 0.173.0 dated 2 Dec; the raw lead is 2.1.335 and has no date; there is a release dated 3 Dec and it is not a date on the raw heading; there is still no 2.1.324; this curl is 403 and the recorded line stays v1.0.92; a numbered file above that line is not the public page; a queue that is not empty is not silence; a credit wall is not CI; a plan to own a model is not consent to train on a client matter (same edition v0.5.83-free, read 3 Dec 2026)
 - A 2 Dec stable tag is the Latest badge and a same-day alpha is not; the raw lead is 2.1.334 and has no date; a 1 Dec release is not a 2 Dec CLI; this curl is 403 and the recorded line stays v1.0.92; a cut-off authoring mail is not a transcript; a portable procedure is not a transfer of the user's work; an unlocked successor is not a refill (same edition v0.5.83-free, read 2 Dec 2026)
 - A 1 Dec alpha is not the Latest badge; the raw lead is 2.1.333 and has no date; a 30 Nov release is not a 1 Dec CLI; this curl is 403 and the recorded line stays v1.0.92; a truncated digest is not a transcript; a memory folder is not a hold map (same edition v0.5.82-free, read 1 Dec 2026)
 - An alpha published after the Latest date is not a 10 Nov stable CLI; the raw lead is 2.1.322 and has no date; a changelog file above the page lead is not the public line; a corpus note is not this skill (same edition v0.5.81-free, read 10 Nov 2026)
