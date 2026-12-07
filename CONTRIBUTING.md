@@ -14,4 +14,4 @@ The CHANGELOG top edition heading is the current edition. A later commit may edi
 
 ## How notes land
 
-Content notes and changelog notes go through a pull request. The maintainer rebase-merges that pull request. Do not push them directly to main.
+Content notes and changelog notes go through a pull request. Squash-merge only. Do not push them directly to main.
