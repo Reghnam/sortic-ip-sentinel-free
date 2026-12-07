@@ -12,11 +12,12 @@ A content-only daily host read goes in `docs/host-reads/ROLLING.md`. That file s
 
 The top edition heading is the current edition. A later commit may edit that tip. Do not rewrite git history to change an older heading.
 
-Content notes and changelog notes go through a pull request. Rebase-merge that pull request. Do not push them directly to main.
+Content notes and changelog notes go through a pull request. Squash-merge only. Do not push them directly to main.
 
 ## [0.5.83-free] — 2026-12-01
 
 - Eval fixtures use a later hooks-page note and a recorded build in place of a host re-read. The duplicated later-note sentence is removed. Remaining host dates and host versions in those fixtures are a recorded public line or a later host version. The short description drops the stable-CLI clause. A private corpus name in a built zip is a failure.
+- Content notes and changelog notes land by squash-merge only.
 
 ## [0.5.82-free] — 2026-11-30
 
