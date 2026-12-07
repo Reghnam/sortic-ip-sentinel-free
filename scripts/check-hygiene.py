@@ -516,10 +516,23 @@ def paid_language_findings(rel: str, text: str) -> list[str]:
     return errors
 
 
-def secret_shape_findings(rel: Path, text: str) -> list[str]:
-    """Secret-shaped tokens in one lowered share file. The token text is the class name."""
+def secret_scan_text(path: Path) -> str:
+    """Latin-1 view of every byte in the file.
+
+    A suffix, a NUL byte, and a magic header are not a reason to skip.
+    Latin-1 keeps each byte, so an ASCII secret shape inside binary data
+    stays visible. Pack archives are not opened here.
+    """
+    return path.read_bytes().decode("latin-1")
+
+
+def secret_shape_findings(rel: Path) -> list[str]:
+    """Secret-shaped tokens in one share file. The token text is the class name.
+
+    The read is ``secret_scan_text``: every byte, with no binary decision.
+    """
     errors: list[str] = []
-    lower = text.lower()
+    lower = secret_scan_text(rel).lower()
     for banned in ("api_key=", "sk-", "whsec", "bearer "):
         if banned in lower:
             errors.append(f"{rel.name} contains secret-shaped token: {banned}")
@@ -527,10 +540,10 @@ def secret_shape_findings(rel: Path, text: str) -> list[str]:
 
 
 def share_text(path: Path) -> str | None:
-    """Text of one file. None when the file is binary and must be skipped.
+    """Text of one file for a text-oriented check. None when the file is binary.
 
     A known binary suffix, a NUL byte, or bytes that are not UTF-8 skips the
-    file. Text files are read the same way the rest of the check reads them.
+    text read. Secret-shape checks do not use this skip.
     """
     if path.suffix.lower() in _BINARY_SUFFIXES:
         return None
@@ -547,7 +560,9 @@ def share_text(path: Path) -> str | None:
 def scan_banned(root: Path) -> list[str]:
     """Paid-language hits in the pinned docs and secret-shaped tokens in the share folder.
 
-    A missing path adds nothing. Binary files are skipped and do not add a hit.
+    A missing path adds nothing. Paid-language reads skip a binary file.
+    Secret shapes are checked in every share file. Pack archives stay on
+    the zip scan.
     """
     findings: list[str] = []
     for rel in PAID_LANGUAGE_FILES:
@@ -563,10 +578,7 @@ def scan_banned(root: Path) -> list[str]:
         for path in share.iterdir():
             if not path.is_file():
                 continue
-            text = share_text(path)
-            if text is None:
-                continue
-            findings.extend(secret_shape_findings(path, text))
+            findings.extend(secret_shape_findings(path))
     return findings
 
 
@@ -874,10 +886,7 @@ def _hygiene(args: argparse.Namespace) -> int:
             errors.append("grok-bot-share/bot-template.json must ship empty api_keys and corpus_paths")
         for rel in share.iterdir():
             if rel.is_file():
-                if share_text(rel) is None:
-                    continue
-                lower = rel.read_text(encoding="utf-8").lower()
-                errors.extend(secret_shape_findings(rel, lower))
+                errors.extend(secret_shape_findings(rel))
 
     headless = (ROOT / "references" / "headless-hygiene-package.md").read_text(encoding="utf-8")
     if f'"edition": "{VERSION}"' not in headless:
