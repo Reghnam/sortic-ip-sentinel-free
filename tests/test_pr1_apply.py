@@ -85,6 +85,7 @@ ALLOWED_TEST_DIFFS = {
     "tests/pr1_restored_copies.tsv",
     "tests/test_corpus_rule.py",
     "tests/test_run_evals.py",
+    "tests/test_check_hygiene.py",
     "tests/test_claim_rules.py",
     "tests/test_headless_pointer.py",
     "tests/test_share_links.py",
