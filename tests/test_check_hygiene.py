@@ -236,19 +236,119 @@ class BannedPatternTests(unittest.TestCase):
                 self.assertTrue(HYGIENE.scan_banned(root))
                 self.assertEqual(HYGIENE.banned_exit_code(root), 1)
 
+    def test_nested_share_secret_fails(self) -> None:
+        text_token = _secret("hook")
+        text_shape = text_token.lower()
+        binary_token = _secret("prefix")
+        binary_shape = binary_token.lower()
+        share = _share(self.tmp_path)
+        skill = share / "skills" / "x" / "SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text(text_token + "\n", encoding="utf-8")
+        png = share / "skills" / "x" / "img" / "pixel.png"
+        png.parent.mkdir(parents=True)
+        png.write_bytes(b"\x89PNG\r\n\x1a\n\x00" + binary_token.encode("ascii"))
+        self.assertIsNone(HYGIENE.share_text(png))
+        findings = HYGIENE.scan_banned(self.tmp_path)
+        self.assertIn(f"SKILL.md contains secret-shaped token: {text_shape}", findings)
+        self.assertIn(f"pixel.png contains secret-shaped token: {binary_shape}", findings)
+        self.assertEqual(HYGIENE.banned_exit_code(self.tmp_path), 1)
+        source = Path(__file__).read_text(encoding="utf-8")
+        self.assertNotIn(text_token, source)
+        self.assertNotIn(text_shape, source)
+        self.assertNotIn(binary_token, source)
+        self.assertNotIn(binary_shape, source)
+
     def test_secret_constant_matches_the_scanner_loop(self) -> None:
         tree = ast.parse((SCRIPTS / "check-hygiene.py").read_text(encoding="utf-8"))
-        found = None
+        definitions = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Tuple) or not node.elts:
+                continue
+            if not all(isinstance(elt, ast.Constant) and isinstance(elt.value, str) for elt in node.elts):
+                continue
+            values = tuple(elt.value for elt in node.elts)
+            if values == HYGIENE.SECRET_SHAPES:
+                definitions.append(values)
+        self.assertEqual(definitions, [HYGIENE.SECRET_SHAPES])
+        loop = None
         for node in tree.body:
             if not isinstance(node, ast.FunctionDef) or node.name != "secret_shape_findings":
                 continue
             for child in ast.walk(node):
-                if not isinstance(child, ast.For) or not isinstance(child.iter, ast.Tuple):
+                if isinstance(child, ast.For):
+                    loop = child
+        self.assertIsNotNone(loop)
+        self.assertIsInstance(loop.iter, ast.Name)
+        self.assertEqual(loop.iter.id, "SECRET_SHAPES")
+
+    def test_symlink_in_share_fails(self) -> None:
+        probe = self.tmp_path / "probe"
+        probe.write_text("probe\n", encoding="utf-8")
+        probe_link = self.tmp_path / "probe-link"
+        try:
+            probe_link.symlink_to(probe)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest("os cannot create symlinks: " + str(exc))
+        probe_link.unlink()
+        cases = (
+            ("file", "linked.md", False, "hook"),
+            ("directory", "linked-dir", True, "prefix"),
+        )
+        for label, name, is_dir, kind in cases:
+            with self.subTest(case=label):
+                root = self._root(label)
+                token = _secret(kind)
+                shape = token.lower()
+                outside = root / "outside"
+                if is_dir:
+                    outside.mkdir()
+                    target = outside / "note.md"
+                else:
+                    target = outside
+                target.write_text(token + "\n", encoding="utf-8")
+                share = _share(root)
+                link = share / "skills" / "x" / name
+                link.parent.mkdir(parents=True)
+                link.symlink_to(target, target_is_directory=is_dir)
+                findings = HYGIENE.scan_banned(root)
+                self.assertEqual(
+                    findings,
+                    [f"grok-bot-share/skills/x/{name} is a symlink"],
+                )
+                self.assertNotIn(shape, "\n".join(findings))
+                self.assertNotIn(token, "\n".join(findings))
+                self.assertEqual(HYGIENE.banned_exit_code(root), 1)
+
+    def test_share_scan_walks_every_subdirectory(self) -> None:
+        tree = ast.parse((SCRIPTS / "check-hygiene.py").read_text(encoding="utf-8"))
+        walks = []
+        lstats = []
+        link_checks = []
+        share_fn = None
+        for node in tree.body:
+            if not isinstance(node, ast.FunctionDef) or node.name != "share_files":
+                continue
+            share_fn = node
+            for child in ast.walk(node):
+                if isinstance(child, ast.Attribute) and child.attr == "S_ISLNK":
+                    link_checks.append(child)
+                func = child.func if isinstance(child, ast.Call) else None
+                if not isinstance(func, ast.Attribute) or not isinstance(func.value, ast.Name):
                     continue
-                values = tuple(elt.value for elt in child.iter.elts if isinstance(elt, ast.Constant))
-                if values:
-                    found = values
-        self.assertEqual(found, HYGIENE.SECRET_SHAPES)
+                if func.value.id == "os" and func.attr == "walk":
+                    walks.append(child)
+                if func.value.id == "os" and func.attr == "lstat":
+                    lstats.append(child)
+        self.assertIsNotNone(share_fn)
+        self.assertEqual(len(walks), 1)
+        keywords = {keyword.arg: keyword.value for keyword in walks[0].keywords}
+        self.assertIsInstance(keywords.get("followlinks"), ast.Constant)
+        self.assertIs(keywords["followlinks"].value, False)
+        self.assertGreaterEqual(len(lstats), 1)
+        self.assertGreaterEqual(len(link_checks), 1)
+        self.assertIn("share_files", _calls("scan_banned"))
+        self.assertIn("share_files", _calls("_hygiene"))
 
     def test_paid_file_list_matches_the_cli_loop(self) -> None:
         tree = ast.parse((SCRIPTS / "check-hygiene.py").read_text(encoding="utf-8"))

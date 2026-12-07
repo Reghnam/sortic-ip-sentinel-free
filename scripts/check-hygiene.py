@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -530,10 +531,11 @@ def secret_shape_findings(rel: Path) -> list[str]:
     """Secret-shaped tokens in one share file. The token text is the class name.
 
     The read is ``secret_scan_text``: every byte, with no binary decision.
+    The class names are ``SECRET_SHAPES``, the only copy of that tuple.
     """
     errors: list[str] = []
     lower = secret_scan_text(rel).lower()
-    for banned in ("api_key=", "sk-", "whsec", "bearer "):
+    for banned in SECRET_SHAPES:
         if banned in lower:
             errors.append(f"{rel.name} contains secret-shaped token: {banned}")
     return errors
@@ -557,12 +559,57 @@ def share_text(path: Path) -> str | None:
     return path.read_text(encoding="utf-8")
 
 
+def share_files(share: Path) -> tuple[list[Path], list[str]]:
+    """Regular files under ``share``, and one finding for every symlink.
+
+    ``os.walk`` uses ``followlinks=False``. Each entry is classified with
+    ``os.lstat``, which does not follow a link. A symlink file is not opened.
+    A symlink directory is removed from the walk so it is not entered.
+    The caller reads each regular file as raw bytes.
+    """
+    files: list[Path] = []
+    findings: list[str] = []
+
+    def classify(path: Path) -> os.stat_result | None:
+        rel = "" if path == share else path.relative_to(share).as_posix()
+        label = "grok-bot-share" if rel == "" else f"grok-bot-share/{rel}"
+        try:
+            info = os.lstat(path)
+        except OSError:
+            findings.append(f"{label} could not be inspected")
+            return None
+        if stat.S_ISLNK(info.st_mode):
+            findings.append(f"{label} is a symlink")
+            return None
+        return info
+
+    root_info = classify(share)
+    if root_info is None or not stat.S_ISDIR(root_info.st_mode):
+        return files, findings
+    for dirpath, dirnames, filenames in os.walk(share, followlinks=False):
+        dirnames.sort()
+        kept: list[str] = []
+        for name in list(dirnames):
+            path = Path(dirpath) / name
+            info = classify(path)
+            if info is not None and stat.S_ISDIR(info.st_mode):
+                kept.append(name)
+        dirnames[:] = kept
+        for name in sorted(filenames):
+            path = Path(dirpath) / name
+            info = classify(path)
+            if info is not None and stat.S_ISREG(info.st_mode):
+                files.append(path)
+    return files, findings
+
+
 def scan_banned(root: Path) -> list[str]:
     """Paid-language hits in the pinned docs and secret-shaped tokens in the share folder.
 
     A missing path adds nothing. Paid-language reads skip a binary file.
-    Secret shapes are checked in every share file. Pack archives stay on
-    the zip scan.
+    Secret shapes are checked in every regular share file, including nested
+    directories. A symlink is not followed, and any symlink is a finding.
+    Pack archives stay on the zip scan.
     """
     findings: list[str] = []
     for rel in PAID_LANGUAGE_FILES:
@@ -574,10 +621,10 @@ def scan_banned(root: Path) -> list[str]:
             continue
         findings.extend(paid_language_findings(rel, text))
     share = root / "grok-bot-share"
-    if share.is_dir():
-        for path in share.iterdir():
-            if not path.is_file():
-                continue
+    if share.is_dir() or share.is_symlink():
+        files, symlink_findings = share_files(share)
+        findings.extend(symlink_findings)
+        for path in files:
             findings.extend(secret_shape_findings(path))
     return findings
 
@@ -876,7 +923,10 @@ def _hygiene(args: argparse.Namespace) -> int:
     for name in ("README.md", "profile.md", "skills.md", "routines.md", "bot-template.json"):
         if not (share / name).is_file():
             errors.append(f"grok-bot-share missing {name}")
-    if share.is_dir():
+    if share.is_symlink():
+        _files, symlink_findings = share_files(share)
+        errors.extend(symlink_findings)
+    elif share.is_dir():
         export = (share / "bot-template.json").read_text(encoding="utf-8") if (share / "bot-template.json").is_file() else ""
         if '"do_not_publish_live": true' not in export:
             errors.append("grok-bot-share/bot-template.json missing do_not_publish_live")
@@ -884,9 +934,10 @@ def _hygiene(args: argparse.Namespace) -> int:
             errors.append("grok-bot-share/bot-template.json missing the owner (L3) gate")
         if '"api_keys": []' not in export or '"corpus_paths": []' not in export:
             errors.append("grok-bot-share/bot-template.json must ship empty api_keys and corpus_paths")
-        for rel in share.iterdir():
-            if rel.is_file():
-                errors.extend(secret_shape_findings(rel))
+        files, symlink_findings = share_files(share)
+        errors.extend(symlink_findings)
+        for rel in files:
+            errors.extend(secret_shape_findings(rel))
 
     headless = (ROOT / "references" / "headless-hygiene-package.md").read_text(encoding="utf-8")
     if f'"edition": "{VERSION}"' not in headless:
