@@ -246,7 +246,6 @@ class ReleaseResidualTests(unittest.TestCase):
     def test_license_editions_match_version(self) -> None:
         self.assertEqual(HYGIENE.license_version_errors(ROOT), [])
         edition = "v" + HYGIENE.VERSION
-        paid = "(with paid paths), see the main skill."
         completed = subprocess.run(
             ["git", "ls-files", "-z"],
             cwd=ROOT,
@@ -271,7 +270,8 @@ class ReleaseResidualTests(unittest.TestCase):
         for rel in names:
             text = (ROOT / rel).read_text(encoding="utf-8")
             self.assertIn(edition, text)
-            self.assertIn(paid, text)
+            self.assertNotIn("paid paths", text)
+            self.assertNotIn("IP Checkpoint", text)
             self.assertNotIn("Checkpoint (with )", text)
 
     def test_stale_license_edition_fails(self) -> None:
