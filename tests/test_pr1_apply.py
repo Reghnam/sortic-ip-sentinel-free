@@ -92,6 +92,7 @@ ALLOWED_TEST_DIFFS = {
     "tests/test_zipscan.py",
     "tests/evals/activation_heldout_surfaces_v0.1.jsonl",
     "tests/test_eval_fixtures.py",
+    "tests/test_release_residuals.py",
     "tests/test_run_evals_cli.py",
 }
 RUN_STATE_UNIQUE = 82
