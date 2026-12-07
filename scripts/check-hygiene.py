@@ -30,6 +30,39 @@ BANNED = (
     "subscribe now",
     "$99",
 )
+# Same docs the edition loop reads. A missing file is the edition loop's error.
+PAID_LANGUAGE_FILES = (
+    "HITL-LUNCH.md",
+    "LAUNCH.md",
+    "EXEC-SUMMARY.md",
+    "CHANGELOG.md",
+    "SKILL.md",
+)
+# Lowered substring match. A near-miss that does not contain the token is not a hit.
+SECRET_SHAPES = (
+    "api_key=",
+    "sk-",
+    "whsec",
+    "bearer ",
+)
+_BINARY_SUFFIXES = frozenset(
+    {
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".webp",
+        ".zip",
+        ".pdf",
+        ".pyc",
+        ".woff",
+        ".ico",
+        ".so",
+        ".dll",
+        ".exe",
+        ".bin",
+    }
+)
 # Files that name a host zip. The edition after "-v" must be VERSION.
 ZIP_EDITION_FILES = (
     "grok-bot-share/bot-template.json",
@@ -473,6 +506,77 @@ def changelog_read_findings(text: str) -> list[str]:
     return findings
 
 
+def paid_language_findings(rel: str, text: str) -> list[str]:
+    """Banned paid-language tokens in one lowered document."""
+    errors: list[str] = []
+    lower = text.lower()
+    for banned in BANNED:
+        if banned in lower:
+            errors.append(f"{rel} contains banned paid language: {banned}")
+    return errors
+
+
+def secret_shape_findings(rel: Path, text: str) -> list[str]:
+    """Secret-shaped tokens in one lowered share file. The token text is the class name."""
+    errors: list[str] = []
+    lower = text.lower()
+    for banned in ("api_key=", "sk-", "whsec", "bearer "):
+        if banned in lower:
+            errors.append(f"{rel.name} contains secret-shaped token: {banned}")
+    return errors
+
+
+def share_text(path: Path) -> str | None:
+    """Text of one file. None when the file is binary and must be skipped.
+
+    A known binary suffix, a NUL byte, or bytes that are not UTF-8 skips the
+    file. Text files are read the same way the rest of the check reads them.
+    """
+    if path.suffix.lower() in _BINARY_SUFFIXES:
+        return None
+    blob = path.read_bytes()
+    if b"\x00" in blob:
+        return None
+    try:
+        blob.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    return path.read_text(encoding="utf-8")
+
+
+def scan_banned(root: Path) -> list[str]:
+    """Paid-language hits in the pinned docs and secret-shaped tokens in the share folder.
+
+    A missing path adds nothing. Binary files are skipped and do not add a hit.
+    """
+    findings: list[str] = []
+    for rel in PAID_LANGUAGE_FILES:
+        path = root / rel
+        if not path.is_file():
+            continue
+        text = share_text(path)
+        if text is None:
+            continue
+        findings.extend(paid_language_findings(rel, text))
+    share = root / "grok-bot-share"
+    if share.is_dir():
+        for path in share.iterdir():
+            if not path.is_file():
+                continue
+            text = share_text(path)
+            if text is None:
+                continue
+            findings.extend(secret_shape_findings(path, text))
+    return findings
+
+
+def banned_exit_code(root: Path) -> int:
+    """0 when ``scan_banned`` is empty, else 1."""
+    if scan_banned(root):
+        return 1
+    return 0
+
+
 def strict_changelog_enabled(flag: bool, env: str | None) -> bool:
     """Strict mode is opt-in. The default check only prints warnings."""
     return bool(flag) or env == "1"
@@ -584,10 +688,7 @@ def _hygiene(args: argparse.Namespace) -> int:
         text = (ROOT / rel).read_text(encoding="utf-8")
         if VERSION not in text:
             errors.append(f"{rel} missing {VERSION}")
-        lower = text.lower()
-        for banned in BANNED:
-            if banned in lower:
-                errors.append(f"{rel} contains banned paid language: {banned}")
+        errors.extend(paid_language_findings(rel, text))
 
     hitl = (ROOT / "HITL-LUNCH.md").read_text(encoding="utf-8")
     for needle in (
@@ -773,10 +874,10 @@ def _hygiene(args: argparse.Namespace) -> int:
             errors.append("grok-bot-share/bot-template.json must ship empty api_keys and corpus_paths")
         for rel in share.iterdir():
             if rel.is_file():
+                if share_text(rel) is None:
+                    continue
                 lower = rel.read_text(encoding="utf-8").lower()
-                for banned in ("api_key=", "sk-", "whsec", "bearer "):
-                    if banned in lower:
-                        errors.append(f"{rel.name} contains secret-shaped token: {banned}")
+                errors.extend(secret_shape_findings(rel, lower))
 
     headless = (ROOT / "references" / "headless-hygiene-package.md").read_text(encoding="utf-8")
     if f'"edition": "{VERSION}"' not in headless:
