@@ -11,7 +11,21 @@ import importlib.util
 import sys
 from pathlib import Path
 
-import pytest
+try:
+    import pytest
+except ModuleNotFoundError:
+    # unittest discover imports this module. Pytest is optional for that import.
+    class _Mark:
+        def parametrize(self, *_args, **_kwargs):
+            def deco(fn):
+                return fn
+
+            return deco
+
+    class _Pytest:
+        mark = _Mark()
+
+    pytest = _Pytest()
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"

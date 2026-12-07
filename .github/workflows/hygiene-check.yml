@@ -26,7 +26,10 @@ jobs:
       - name: Pack sync check
         run: python3 scripts/sync-packs.py --check
       - name: Pack tooling unit tests
-        run: python3 -m unittest discover -s tests -v
+        run: |
+          python3 -m pip install --disable-pip-version-check pytest==9.2.0
+          python3 -m unittest discover -s tests -v
+          python3 -m pytest tests/test_check_hygiene.py -q
       - name: Zip scan
         run: python3 scripts/build-packs.py
       - name: Committed config guard
