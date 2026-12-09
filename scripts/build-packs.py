@@ -7,6 +7,8 @@ folder at the top, with the pack files inside it.
 Member names are sorted and timestamps are fixed, so a second build
 of the same tree is byte-identical on the same zlib. Byte identity
 depends on the zlib version that deflates the members.
+A symlink, including a pack directory that is itself a link, is refused
+before its target is read.
 """
 
 from __future__ import annotations
@@ -43,14 +45,16 @@ def _load_sync():
 
 
 def pack_members(pack_dir: Path) -> dict[str, bytes]:
+    if pack_dir.is_symlink():
+        raise SystemExit(f"symlink not packed: {pack_dir}")
     if not pack_dir.is_dir():
         raise SystemExit(f"{pack_dir} is missing")
     members: dict[str, bytes] = {}
     for path in pack_dir.rglob("*"):
-        if not path.is_file():
-            continue
         if path.is_symlink():
             raise SystemExit(f"symlink not packed: {path}")
+        if not path.is_file():
+            continue
         rel = path.relative_to(pack_dir).as_posix()
         if "__pycache__" in rel.split("/"):
             continue
