@@ -702,6 +702,27 @@ class ScanConfigTests(unittest.TestCase):
                     ]
                 )
 
+    def test_require_stripped_rejects_an_altered_or_dropped_rule_path(self) -> None:
+        source = _scan_config().replace(
+            "paths = ['keep-rule-path']\n",
+            "paths = ['keep-rule-path', 'second-rule-path']\n",
+        )
+        kept = SCAN.strip_global_paths(source)
+        SCAN._require_stripped(source, kept)
+        cases = {
+            "altered": kept.replace("second-rule-path", "other-rule-path"),
+            "dropped": kept.replace(
+                "paths = ['keep-rule-path', 'second-rule-path']\n",
+                "paths = ['keep-rule-path']\n",
+            ),
+            "removed": kept.replace("paths = ['keep-rule-path', 'second-rule-path']\n", ""),
+        }
+        for label, stripped in cases.items():
+            with self.subTest(label=label):
+                self.assertNotEqual(stripped, kept)
+                with self.assertRaisesRegex(SystemExit, "rule path lists changed"):
+                    SCAN._require_stripped(source, stripped)
+
 
 if __name__ == "__main__":
     unittest.main()
