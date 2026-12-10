@@ -69,8 +69,11 @@ PLANT_SCOPES = (
     "docs/host-reads.md",
 )
 ALLOWED_TEST_DIFFS = {
+    "tests/test_build_packs.py",
     "tests/test_freshness.py",
     "tests/test_pr1_apply.py",
+    "tests/test_skill_shape.py",
+    "tests/test_zipscan.py",
     "tests/pr1_rename_map.tsv",
     "tests/pr1_must_survive.tsv",
     "tests/pr1_removed_lines.tsv",

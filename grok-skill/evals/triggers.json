@@ -1,0 +1,42 @@
+[
+  {
+    "query": "We're demoing our unreleased prototype to investors tomorrow. Give me a show/hold map before the screen share.",
+    "should_trigger": true
+  },
+  {
+    "query": "Before I make this repository public, help me decide what to hold back and how to document the trade secrets.",
+    "should_trigger": true
+  },
+  {
+    "query": "I am sending a fundraising deck and technical pre-read to an investor tomorrow; give me the free IP hygiene checklist.",
+    "should_trigger": true
+  },
+  {
+    "query": "Help us record inventorship and contributions before we submit our algorithm in a conference paper.",
+    "should_trigger": true
+  },
+  {
+    "query": "We're about to publish a launch post and demo video that explain our new model and dataset. What should stay private?",
+    "should_trigger": true
+  },
+  {
+    "query": "A partner call will include a live walkthrough of our private repo. What demo rules should the team follow?",
+    "should_trigger": true
+  },
+  {
+    "query": "Fix the failing unit test and CI configuration in this private internal repository; nothing is being shared.",
+    "should_trigger": false
+  },
+  {
+    "query": "Update the application's telemetry and privacy settings, then explain the config changes.",
+    "should_trigger": false
+  },
+  {
+    "query": "Review the trigger fixtures and changelog for this skill itself.",
+    "should_trigger": false
+  },
+  {
+    "query": "Summarize these internal meeting notes for our private workspace; we are not sending or publishing them.",
+    "should_trigger": false
+  }
+]

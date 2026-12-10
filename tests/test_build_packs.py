@@ -79,6 +79,21 @@ class BuildPackTests(unittest.TestCase):
                 with zipfile.ZipFile(archive) as zf:
                     self.assertEqual(zf.namelist(), expected)
 
+    def test_source_changelogs_stay_out_of_shipped_zips(self) -> None:
+        edition = _edition()
+        with tempfile.TemporaryDirectory() as raw:
+            dist = Path(raw)
+            self.assertEqual(BUILD.build(ROOT, dist), 0)
+            for pack in BUILD._load_sync().read_packs(ROOT):
+                self.assertTrue((ROOT / pack / "CHANGELOG.md").is_file())
+                members, skill_folder = BUILD.zip_members(pack, ROOT / pack)
+                self.assertFalse(any(name.endswith("CHANGELOG.md") for name in members))
+                archive = dist / BUILD.zip_name(pack, edition, skill_folder)
+                with zipfile.ZipFile(archive) as zf:
+                    self.assertFalse(
+                        any(name.endswith("CHANGELOG.md") for name in zf.namelist())
+                    )
+
     def test_claude_zip_has_no_root_file_and_one_name_folder(self) -> None:
         skill = BUILD.read_skill_name(ROOT / "claude-skill")
         prefix = skill + "/"

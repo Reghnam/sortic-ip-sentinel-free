@@ -39,7 +39,10 @@ def _source_members(pack_dir: Path) -> dict[str, bytes]:
     return {
         path.relative_to(pack_dir).as_posix(): path.read_bytes()
         for path in pack_dir.rglob("*")
-        if path.is_file() and not path.is_symlink() and "__pycache__" not in path.parts
+        if path.is_file()
+        and not path.is_symlink()
+        and "__pycache__" not in path.parts
+        and path.relative_to(pack_dir).as_posix() not in BUILD.REPO_ONLY_FILES
     }
 
 
