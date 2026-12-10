@@ -28,6 +28,7 @@ import zipscan
 
 FIXED_TIME = (1980, 1, 1, 0, 0, 0)
 CLAUDE_PACK = "claude-skill"
+REPO_ONLY_FILES = frozenset({"CHANGELOG.md"})
 _SKILL_NAME = re.compile(r"(?m)^name:\s*(\S+)\s*$")
 
 
@@ -52,6 +53,10 @@ def pack_members(pack_dir: Path) -> dict[str, bytes]:
         if path.is_symlink():
             raise SystemExit(f"symlink not packed: {path}")
         rel = path.relative_to(pack_dir).as_posix()
+        # Source skill folders keep their changelog for conformance, while the
+        # existing shipping policy keeps operator changelogs out of skill zips.
+        if rel in REPO_ONLY_FILES:
+            continue
         if "__pycache__" in rel.split("/"):
             continue
         members[rel] = path.read_bytes()
