@@ -12,5 +12,3 @@ SorticAI IP Sentinel (free edition) v0.5.83-free is automated / skill-assisted p
 See `SKILL.md` for full guardrails and terms.
 
 No commercial use of the "SorticAI" name or branding without separate permission.
-
-For the full SorticAI IP Checkpoint (with paid paths), see the main skill.

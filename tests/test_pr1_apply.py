@@ -26,7 +26,7 @@ if str(SCRIPTS) not in sys.path:
 import sentence_split  # noqa: E402
 import zipscan  # noqa: E402
 
-BASE = "808c324bcf85fd5ed3caa3d564f2eac8fbe87774"
+BASE = "5ec291f05e861b007d862dcc1f9d8172cc16e020"
 _TAIL = "-ip-law-" + "ground-truth"
 _NAME = r"(?:eu|us)" + re.escape(_TAIL)
 _PRIVATE = re.compile(r"(?i)" + _NAME)
@@ -85,12 +85,14 @@ ALLOWED_TEST_DIFFS = {
     "tests/pr1_restored_copies.tsv",
     "tests/test_corpus_rule.py",
     "tests/test_run_evals.py",
+    "tests/test_check_hygiene.py",
     "tests/test_claim_rules.py",
     "tests/test_headless_pointer.py",
     "tests/test_share_links.py",
     "tests/test_zipscan.py",
     "tests/evals/activation_heldout_surfaces_v0.1.jsonl",
     "tests/test_eval_fixtures.py",
+    "tests/test_release_residuals.py",
     "tests/test_run_evals_cli.py",
 }
 RUN_STATE_UNIQUE = 82
