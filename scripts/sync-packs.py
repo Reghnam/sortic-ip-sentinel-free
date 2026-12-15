@@ -13,6 +13,8 @@ directory that is absent from root references/ is deleted.
 Edition slots are stamped only when they still carry the previous edition.
 Historical pins, LICENSE titles, and CHANGELOG.md are not rewritten.
 Running this on a tree that already matches is a no-op.
+A pack path that leaves the repo, including a symlink, is refused before
+it is read or written.
 """
 
 from __future__ import annotations
@@ -85,7 +87,32 @@ def repo_root_from_script() -> Path:
     return Path(__file__).resolve().parents[1]
 
 
+def _contained(root: Path, rel: str) -> Path:
+    """Return ``rel`` under ``root``.
+
+    Absolute paths, parent segments, and symlinks are refused before a
+    read, write, or delete.
+    """
+    if not rel or rel.startswith("/") or "\\" in rel:
+        raise SystemExit("pack path escapes the repo")
+    parts = rel.split("/")
+    if any(part in {"", ".", ".."} for part in parts):
+        raise SystemExit("pack path escapes the repo")
+    root_resolved = root.resolve()
+    cursor = root_resolved
+    for part in parts:
+        cursor = cursor / part
+        if cursor.is_symlink():
+            raise SystemExit("pack path escapes the repo")
+    if cursor.exists() and not cursor.resolve().is_relative_to(root_resolved):
+        raise SystemExit("pack path escapes the repo")
+    return cursor
+
+
 def read_version(root: Path) -> str:
+    _contained(root, "scripts/check-hygiene.py")
+    if not (root / "scripts" / "check-hygiene.py").is_file():
+        raise SystemExit("scripts/check-hygiene.py is missing")
     text = (root / "scripts" / "check-hygiene.py").read_text(encoding="utf-8")
     match = re.search(r'^VERSION = "([^"]+)"', text, re.M)
     if not match:
@@ -103,6 +130,9 @@ def validate_pack_names(packs: tuple[str, ...]) -> None:
 
 
 def read_packs(root: Path) -> tuple[str, ...]:
+    _contained(root, "scripts/check-hygiene.py")
+    if not (root / "scripts" / "check-hygiene.py").is_file():
+        raise SystemExit("scripts/check-hygiene.py is missing")
     text = (root / "scripts" / "check-hygiene.py").read_text(encoding="utf-8")
     match = re.search(r"^PACKS = \(([^)]*)\)", text, re.M)
     if not match:
@@ -117,10 +147,12 @@ def read_packs(root: Path) -> tuple[str, ...]:
 def _stamp_candidates(root: Path) -> list[str]:
     found: list[str] = []
     for path in root.rglob("*"):
-        if not path.is_file():
-            continue
         rel = path.relative_to(root).as_posix()
         if rel.startswith((".git/", "dist/", "tests/", "scripts/")):
+            continue
+        if path.is_symlink():
+            raise SystemExit("pack path escapes the repo")
+        if not path.is_file():
             continue
         if path.name in SKIP_NAMES:
             continue
@@ -223,8 +255,13 @@ def _encode_like(original: bytes, text: str) -> bytes:
 
 def _reference_names(root: Path) -> tuple[str, ...]:
     ref_dir = root / "references"
+    if ref_dir.is_symlink():
+        raise SystemExit("pack path escapes the repo")
     if not ref_dir.is_dir():
         raise SystemExit("references/ is missing")
+    for path in ref_dir.iterdir():
+        if path.is_symlink():
+            raise SystemExit("pack path escapes the repo")
     names = sorted(p.name for p in ref_dir.iterdir() if p.is_file())
     if not names:
         raise SystemExit("references/ has no files")
@@ -264,6 +301,7 @@ def build_plan(root: Path) -> Plan:
     originals: dict[str, bytes] = {}
     texts: dict[str, str] = {}
     for rel in _stamp_candidates(root):
+        _contained(root, rel)
         data = (root / rel).read_bytes()
         originals[rel] = data
         texts[rel] = data.decode("utf-8")
@@ -274,6 +312,7 @@ def build_plan(root: Path) -> Plan:
     deletes: list[str] = []
 
     def consider(rel: str, data: bytes) -> None:
+        _contained(root, rel)
         path = root / rel
         current = path.read_bytes() if path.is_file() else None
         if current != data:
@@ -301,10 +340,12 @@ def build_plan(root: Path) -> Plan:
         if rel in stamped:
             ref_bytes[name] = _encode_like(originals[rel], stamped[rel])
         else:
+            _contained(root, rel)
             ref_bytes[name] = (root / rel).read_bytes()
 
     for pack in packs:
         skill_rel = f"{pack}/SKILL.md"
+        _contained(root, skill_rel)
         skill_path = root / skill_rel
         if not skill_path.is_file():
             raise SystemExit(f"{skill_rel} is missing")
@@ -318,10 +359,14 @@ def build_plan(root: Path) -> Plan:
         for name, data in ref_bytes.items():
             consider(f"{pack}/references/{name}", data)
         pack_refs = root / pack / "references"
-        if pack_refs.is_dir():
-            for path in pack_refs.iterdir():
-                if path.is_file() and path.name not in ref_bytes:
-                    deletes.append(f"{pack}/references/{path.name}")
+        if pack_refs.exists() or pack_refs.is_symlink():
+            pack_refs = _contained(root, f"{pack}/references")
+            if pack_refs.is_dir():
+                for path in pack_refs.iterdir():
+                    if path.is_symlink():
+                        raise SystemExit("pack path escapes the repo")
+                    if path.is_file() and path.name not in ref_bytes:
+                        deletes.append(f"{pack}/references/{path.name}")
         if pack != CLAUDE_PACK:
             for name in CLAUDE_ONLY_NAMES:
                 rel = f"{pack}/{name}"
@@ -330,8 +375,12 @@ def build_plan(root: Path) -> Plan:
 
     knowledge_count = 0
     knowledge = root / KNOWLEDGE_DIR
+    if knowledge.exists() or knowledge.is_symlink():
+        knowledge = _contained(root, KNOWLEDGE_DIR.as_posix())
     if knowledge.is_dir():
         for path in sorted(knowledge.iterdir()):
+            if path.is_symlink():
+                raise SystemExit("pack path escapes the repo")
             if path.is_file() and path.name in ref_bytes:
                 knowledge_count += 1
                 consider(f"{KNOWLEDGE_DIR.as_posix()}/{path.name}", ref_bytes[path.name])
@@ -349,8 +398,10 @@ def build_plan(root: Path) -> Plan:
 def apply_plan(root: Path, plan: Plan) -> None:
     validate_pack_names(plan.packs)
     for rel in plan.deletes:
+        _contained(root, rel)
         (root / rel).unlink()
     for rel, data in plan.writes.items():
+        _contained(root, rel)
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
