@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -371,3 +374,125 @@ class BannedPatternTests(unittest.TestCase):
         self.assertNotIn("share_text", calls)
         self.assertIn("secret_scan_text", secret_calls)
         self.assertNotIn("share_text", secret_calls)
+
+
+def _repo_copy(tmp: Path) -> Path:
+    """Full repo copy, including ``.git``, so the CLI's tracked-file reads work."""
+    dest = tmp / "repo"
+    shutil.copytree(
+        ROOT,
+        dest,
+        symlinks=True,
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+    )
+    return dest
+
+
+def _run_hygiene(repo: Path) -> subprocess.CompletedProcess[str]:
+    env = os.environ.copy()
+    env.pop("HYGIENE_STRICT_CHANGELOG", None)
+    env.pop("IPS_EXTRA_PATTERNS_FILE", None)
+    return subprocess.run(
+        [sys.executable, "scripts/check-hygiene.py"],
+        cwd=repo,
+        env=env,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+
+def _inside(repo: Path, path: Path) -> None:
+    if not path.resolve().is_relative_to(repo.resolve()):
+        raise AssertionError("plant resolved outside the temp repo")
+
+
+class HygieneCliBehaviourTests(unittest.TestCase):
+    """Drive the CLI, which calls ``_hygiene``, against plants in a temp copy.
+
+    A flat share scan, dropped symlink findings, or a removed share-root
+    symlink branch each let one of these plants through.
+    """
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp_path = Path(self._tmp.name)
+
+    def test_cli_clean_nested_share_passes(self) -> None:
+        repo = _repo_copy(self.tmp_path)
+        note = repo / "grok-bot-share" / "skills" / "x" / "note.md"
+        note.parent.mkdir(parents=True)
+        note.write_text("nested note\n", encoding="utf-8")
+        _inside(repo, note)
+        completed = _run_hygiene(repo)
+        blob = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 0, blob)
+        self.assertIn("hygiene check OK:", completed.stdout)
+
+    def test_cli_nested_share_secret_fails(self) -> None:
+        token = _secret("assign")
+        shape = token.lower()
+        repo = _repo_copy(self.tmp_path)
+        note = repo / "grok-bot-share" / "skills" / "x" / "note.md"
+        note.parent.mkdir(parents=True)
+        note.write_text(token + "\n", encoding="utf-8")
+        _inside(repo, note)
+        completed = _run_hygiene(repo)
+        blob = completed.stdout + completed.stderr
+        self.assertNotEqual(completed.returncode, 0, blob)
+        self.assertIn(f"note.md contains secret-shaped token: {shape}", completed.stdout)
+        source = Path(__file__).read_text(encoding="utf-8")
+        self.assertNotIn(token, source)
+        self.assertNotIn(shape, source)
+
+    def test_cli_symlink_inside_share_fails(self) -> None:
+        repo = _repo_copy(self.tmp_path)
+        outside = repo / "plain-note.md"
+        outside.write_text("plain\n", encoding="utf-8")
+        link = repo / "grok-bot-share" / "skills" / "x" / "linked.md"
+        link.parent.mkdir(parents=True)
+        try:
+            link.symlink_to(Path("../../../plain-note.md"))
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest("os cannot create symlinks: " + str(exc))
+        _inside(repo, link)
+        _inside(repo, outside)
+        completed = _run_hygiene(repo)
+        blob = completed.stdout + completed.stderr
+        self.assertNotEqual(completed.returncode, 0, blob)
+        self.assertIn("grok-bot-share/skills/x/linked.md is a symlink", completed.stdout)
+
+    def test_cli_share_root_symlink_fails(self) -> None:
+        repo = _repo_copy(self.tmp_path)
+        share = repo / "grok-bot-share"
+        target = repo / "share-target"
+        share.rename(target)
+        try:
+            share.symlink_to(target.name, target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest("os cannot create symlinks: " + str(exc))
+        template = target / "bot-template.json"
+        text = template.read_text(encoding="utf-8")
+        gate = '"do_not_publish_live": true'
+        self.assertIn(gate, text)
+        template.write_text(text.replace(gate, '"kept_gate": true', 1), encoding="utf-8")
+        token = _secret("hook")
+        shape = token.lower()
+        hidden = target / "skills" / "x" / "note.md"
+        hidden.parent.mkdir(parents=True)
+        hidden.write_text(token + "\n", encoding="utf-8")
+        _inside(repo, share)
+        _inside(repo, hidden)
+        completed = _run_hygiene(repo)
+        blob = completed.stdout + completed.stderr
+        self.assertNotEqual(completed.returncode, 0, blob)
+        self.assertIn("grok-bot-share is a symlink", completed.stdout)
+        # The root-symlink branch must not fall through into the directory
+        # gates or the nested secret scan. share_files still reports the
+        # root link if that branch is removed, so the gate is the difference.
+        self.assertNotIn("missing do_not_publish_live", completed.stdout)
+        self.assertNotIn(f"contains secret-shaped token: {shape}", completed.stdout)
+        source = Path(__file__).read_text(encoding="utf-8")
+        self.assertNotIn(token, source)
+        self.assertNotIn(shape, source)
