@@ -23,6 +23,8 @@ Upload, copy, or API. `python3 scripts/build-packs.py` writes the Claude archive
 
 **API.** Follow Anthropic's Skills guide. This page does not add steps. Source: [Using Agent Skills with the API](https://docs.claude.com/en/build-with-claude/skills-guide).
 
+**claude.ai / Claude Desktop / Skills API** use [`claude-skill/`](claude-skill/) and `sortic-ip-sentinel-free.zip` (six Agent Skills spec fields max, 1,024-character `description`, no `when_to_use`). **Claude Code** uses [`claude-code-skill/`](claude-code-skill/) at `~/.claude/skills/sortic-ip-sentinel-free/` or `.claude/skills/sortic-ip-sentinel-free/` (`when_to_use`, 1,536-character combined `description` + `when_to_use`). The owner's live claude.ai upload/activation test is **UNVERIFIED / pending owner run**.
+
 **Not legal advice. No guarantees. Free only.** Outputs are builder worksheets — do not send them to third parties as legal analysis. A skill is an instruction package. This free skill stays instructions-only: no scripts in the skill, no paid paths, no secrets. Progressive disclosure: load `references/` on demand.
 
 Packaged for ChatGPT, Claude, Cursor and Grok Bot.

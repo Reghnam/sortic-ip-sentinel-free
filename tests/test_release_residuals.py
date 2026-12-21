@@ -262,6 +262,7 @@ class ReleaseResidualTests(unittest.TestCase):
             [
                 "LICENSE.md",
                 "chatgpt-skill/LICENSE.md",
+                "claude-code-skill/LICENSE.md",
                 "claude-skill/LICENSE.md",
                 "cursor-skill/LICENSE.md",
                 "grok-skill/LICENSE.md",

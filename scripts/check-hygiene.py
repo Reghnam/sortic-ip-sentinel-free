@@ -22,8 +22,19 @@ import zipscan
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "0.5.83-free"
 EXPECTED_EVAL_COUNT = 281
-PACKS = ("chatgpt-skill", "claude-skill", "grok-skill", "cursor-skill")
+PACKS = ("chatgpt-skill", "claude-skill", "claude-code-skill", "grok-skill", "cursor-skill")
 ALLOWED_CLAUDE_KEYS = {"name", "description"}
+CLAUDE_AI_PACK = "claude-skill"
+CLAUDE_CODE_PACK = "claude-code-skill"
+CLAUDE_AI_DESC_CAP = 1024
+CLAUDE_CODE_COMBINED_CAP = 1536
+CLAUDE_AI_EXTENSION_KEYS = (
+    "when_to_use",
+    "when-to-use",
+    "user-invocable",
+    "disable-model-invocation",
+    "argument-hint",
+)
 BANNED = (
     "stripe",
     "checkout.stripe",
@@ -84,6 +95,7 @@ PIN_LICENSES = (
     "LICENSE.md",
     "chatgpt-skill/LICENSE.md",
     "claude-skill/LICENSE.md",
+    "claude-code-skill/LICENSE.md",
     "cursor-skill/LICENSE.md",
     "grok-skill/LICENSE.md",
 )
@@ -91,6 +103,7 @@ PIN_READMES = (
     "README.md",
     "chatgpt-skill/README.md",
     "claude-skill/README.md",
+    "claude-code-skill/README.md",
     "cursor-skill/README.md",
     "grok-skill/README.md",
     "grok-bot-share/README.md",
@@ -103,6 +116,7 @@ PIN_LEADS = (
     "LAUNCH.md",
     "HITL-LUNCH.md",
     "claude-skill/SKILL.md",
+    "claude-code-skill/SKILL.md",
     "openai-gpt-package/HOW_TO_CREATE_IN_OPENAI.md",
     "references/classification-matrix.md",
     "references/friedberg-satya-hygiene.md",
@@ -223,19 +237,81 @@ def _frontmatter_parts(skill: Path) -> tuple[str, str]:
     return parts[1], parts[2]
 
 
-def description_text(skill: Path) -> str:
+def folded_field(skill: Path, key: str) -> str:
     block, _body = _frontmatter_parts(skill)
-    match = re.search(r"^description:\s*>-?\s*$", block, re.M)
+    match = re.search(rf"^{re.escape(key)}:\s*>-?\s*$", block, re.M)
     if not match:
-        raise SystemExit(f"{skill}: missing folded description")
+        raise SystemExit(f"{skill}: missing folded {key}")
     lines: list[str] = []
     for line in block[match.end() :].lstrip("\n").splitlines():
         if not line.startswith("  "):
             break
         lines.append(line[2:])
     if not lines:
-        raise SystemExit(f"{skill}: missing folded description")
+        raise SystemExit(f"{skill}: missing folded {key}")
     return "\n".join(lines).strip()
+
+
+def description_text(skill: Path) -> str:
+    try:
+        return folded_field(skill, "description")
+    except SystemExit as exc:
+        message = str(exc)
+        if "missing folded description" in message:
+            raise SystemExit(f"{skill}: missing folded description")
+        raise
+
+
+def claude_ai_frontmatter_errors(skill: Path) -> list[str]:
+    """Reject extension keys and a description over 1,024 folded characters."""
+    errors: list[str] = []
+    keys = frontmatter_keys(skill)
+    keyset = set(keys)
+    extra = keyset - ALLOWED_CLAUDE_KEYS
+    if extra:
+        errors.append(f"claude-skill frontmatter extra keys: {sorted(extra)}")
+    banned = [key for key in keys if key in CLAUDE_AI_EXTENSION_KEYS]
+    if banned:
+        errors.append(f"claude-skill frontmatter extension keys: {banned}")
+    if keyset != ALLOWED_CLAUDE_KEYS:
+        errors.append(
+            f"claude-skill frontmatter keys {sorted(keyset)} != name+description"
+        )
+    try:
+        desc = description_text(skill)
+    except SystemExit as exc:
+        errors.append(str(exc))
+        return errors
+    if len(desc) > CLAUDE_AI_DESC_CAP:
+        errors.append(
+            f"claude-skill: description is {len(desc)} chars (>{CLAUDE_AI_DESC_CAP})"
+        )
+    return errors
+
+
+def claude_code_frontmatter_errors(skill: Path) -> list[str]:
+    """Require when_to_use and a combined folded cap of 1,536 characters."""
+    errors: list[str] = []
+    keys = frontmatter_keys(skill)
+    keyset = set(keys)
+    if "when-to-use" in keyset:
+        errors.append("claude-code-skill frontmatter uses when-to-use; expected when_to_use")
+    if "when_to_use" not in keyset:
+        errors.append("claude-code-skill frontmatter missing when_to_use")
+        return errors
+    try:
+        desc = description_text(skill)
+        when = folded_field(skill, "when_to_use")
+    except SystemExit as exc:
+        errors.append(str(exc))
+        return errors
+    combined = len(desc) + len(when)
+    if combined > CLAUDE_CODE_COMBINED_CAP:
+        errors.append(
+            "claude-code-skill: description + when_to_use is "
+            f"{combined} chars (>{CLAUDE_CODE_COMBINED_CAP})"
+        )
+    return errors
 
 
 def frontmatter_keys(skill: Path) -> list[str]:
@@ -351,6 +427,11 @@ def extra_pin_errors(rel: str, text: str) -> list[str]:
     """Stamp slots that are not the first token and not the metadata version."""
     errors: list[str] = []
     if rel in PIN_SKILLS or rel == "claude-skill/SKILL.md":
+        for label, pattern in _SKILL_BODY_STAMPS:
+            message = required_slot_error(rel, text, label, pattern)
+            if message:
+                errors.append(message)
+    if rel == "claude-code-skill/SKILL.md":
         for label, pattern in _SKILL_BODY_STAMPS:
             message = required_slot_error(rel, text, label, pattern)
             if message:
@@ -766,6 +847,16 @@ def _hygiene(args: argparse.Namespace) -> int:
         errors.append(f"claude-skill frontmatter extra keys: {sorted(extra)}")
     if claude_keys != ALLOWED_CLAUDE_KEYS:
         errors.append(f"claude-skill frontmatter keys {sorted(claude_keys)} != name+description")
+    for message in claude_ai_frontmatter_errors(ROOT / CLAUDE_AI_PACK / "SKILL.md"):
+        if message not in errors:
+            errors.append(message)
+    errors.extend(claude_code_frontmatter_errors(ROOT / CLAUDE_CODE_PACK / "SKILL.md"))
+    code_license = ROOT / CLAUDE_CODE_PACK / "LICENSE.md"
+    root_license = ROOT / "LICENSE.md"
+    if not code_license.is_file():
+        errors.append("claude-code-skill/LICENSE.md is missing")
+    elif code_license.read_bytes() != root_license.read_bytes():
+        errors.append("claude-code-skill/LICENSE.md is not an exact copy of LICENSE.md")
 
     body_lines = root_body.lstrip("\n").count("\n") + 1
     if body_lines >= 500:

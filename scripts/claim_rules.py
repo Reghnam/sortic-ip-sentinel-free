@@ -17,7 +17,7 @@ from typing import NamedTuple
 
 import zipscan
 
-PACK_DIRS = ("chatgpt-skill", "claude-skill", "grok-skill", "cursor-skill")
+PACK_DIRS = ("chatgpt-skill", "claude-skill", "claude-code-skill", "grok-skill", "cursor-skill")
 
 # Closed set copied from the window file that ships today.
 WINDOW_KEYS = frozenset(

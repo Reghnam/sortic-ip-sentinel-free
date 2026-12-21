@@ -188,6 +188,8 @@ class SyncPackTests(unittest.TestCase):
         plan = SYNC.build_plan(ROOT)
         self.assertEqual(plan.diffs(), [])
         self.assertTrue((ROOT / "claude-skill" / "SETUP.md").is_file())
+        self.assertIn("claude-code-skill", plan.packs)
+        self.assertTrue((ROOT / "claude-code-skill" / "SKILL.md").is_file())
         for pack in plan.packs:
             if pack == "claude-skill":
                 continue
