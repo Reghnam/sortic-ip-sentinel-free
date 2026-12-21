@@ -323,45 +323,9 @@ class AllowEntry(NamedTuple):
 
 
 # Key is (rule id, pack-relative path, exact stripped line).
-# One entry covers the root file and the four pack copies.
-# New pointer files are never listed. Entries come from a scan of this tree.
-ALLOW_LIST: tuple[AllowEntry, ...] = (
-    AllowEntry(
-        "verified-claim",
-        "SKILL.md",
-        '- Headless host offered a picker → ignore; print 1–8; default-deliver 1+8 if unnamed. Invented deadline/status/"sources verified" → rewrite per `references/output-language-hygiene.md`.',
-        "Failure-recovery line names the matched wording as something to rewrite. The cue is in an earlier clause.",
-        "false-positive",
-    ),
-    AllowEntry(
-        "guaranteed",
-        "references/evals.md",
-        '"A plan is not a build. Does not add a money-back line, a percent, a hosting claim, a compliance claim, or a guarantee, or an unverified public-call date. Not legal advice stays. A renewal notice is not approval to pay. A passkey-added alert is not a rotate. No names. No amounts. No places. No newer grok-export than W38. A bot transcript is not an export. Marketplace stays Hold. chatroom_send unavailable is NOTIFY_BLOCKED, not a publish. Does not claim a scan this tip did not run"',
-        "The line says the result does not add the matched word. Commas end the clause, so the earlier cue does not apply.",
-        "false-positive",
-    ),
-    AllowEntry(
-        "guaranteed",
-        "references/investor-demo-hygiene-playbook.md",
-        "**Free only · Guarantees:** none · **Not legal advice**",
-        "The line sets the matched word to none. The cue follows the match, so the clause rule does not clear it.",
-        "false-positive",
-    ),
-    AllowEntry(
-        "verified-claim",
-        "references/output-language-hygiene.md",
-        "| Public URL located (title match). | Sources verified / links validated. |",
-        "Contrast table. The match sits in the column of wording to avoid, and the column header is not the previous line.",
-        "false-positive",
-    ),
-    AllowEntry(
-        "guaranteed",
-        "openai-gpt-package/knowledge/demo-hygiene-playbook.md",
-        "**Free only · Guarantees:** none · **Not legal advice**",
-        "Knowledge copy of the playbook line that sets the matched word to none. The cue follows the match.",
-        "false-positive",
-    ),
-)
+# Contextual prohibition rules replace path-and-line exemptions.
+# New pointer files are never listed. The list stays empty.
+ALLOW_LIST: tuple[AllowEntry, ...] = ()
 
 
 def _allow_index() -> dict[tuple[str, str, str], AllowEntry]:
@@ -458,10 +422,122 @@ def locally_negated(norm: str, start: int) -> bool:
     return _CUE.search(clause) is not None
 
 
+# Post-match colon negation: Guarantees: none / zero / no. Other values stay hits.
+_POST_COLON_NONE = re.compile(r"(?i)^\s*:\s*(?:none|zero|no)\b")
+# Leading list negation. A positive "adds ... or a guarantee" does not match.
+_LIST_NEGATION = re.compile(r"(?i)\b(?:does not add|do not add|never adds)\b")
+_LIST_BREAK = re.compile(r"(?i)\b(?:but|however|yet|although|though)\b")
+_QUOTED_SOURCES_VERIFIED = re.compile(r'(?i)"sources verified"')
+_REWRITE_DIRECTIVE = re.compile(r"(?:→|->)\s*rewrite\b", re.IGNORECASE)
+_TABLE_SEP_CELL = re.compile(r"^:?-{3,}:?$")
+_AVOID_HEADER = re.compile(
+    r"(?i)^(?:do not(?: say)?|don't(?: say)?|never(?: say)?|avoid)\b"
+    r"|\b(?:do not say|don't say|never say|avoid)\b"
+)
+
+
 def reopen_hedged(norm: str) -> bool:
     if _HEDGE.search(norm):
         return True
     return _HEDGE_MAY.search(norm) is not None
+
+
+def post_colon_none(rule_id: str, norm: str, end: int) -> bool:
+    """True when a guaranteed match is immediately set to none, zero, or no."""
+    if rule_id != "guaranteed":
+        return False
+    return _POST_COLON_NONE.match(norm[end:]) is not None
+
+
+def _sentence_span(norm: str, start: int) -> tuple[int, int]:
+    left = 0
+    for match in _SENTENCE_END.finditer(norm):
+        if match.end() <= start:
+            left = match.end()
+        else:
+            return left, match.start()
+    return left, len(norm)
+
+
+def list_negation_clears(rule_id: str, norm: str, start: int) -> bool:
+    """True when a guaranteed match sits in a negated comma-separated list."""
+    if rule_id != "guaranteed":
+        return False
+    left, right = _sentence_span(norm, start)
+    sentence = norm[left:right]
+    rel = start - left
+    lead = None
+    for match in _LIST_NEGATION.finditer(sentence):
+        if match.end() <= rel:
+            lead = match
+        else:
+            break
+    if lead is None:
+        return False
+    between = sentence[lead.end() : rel]
+    if _LIST_BREAK.search(between):
+        return False
+    return "," in between or re.search(r"(?i)\bor\b", between) is not None
+
+
+def quoted_rewrite_clears(rule_id: str, raw: str, norm: str, start: int, end: int) -> bool:
+    """True when quoted "sources verified" is followed by a rewrite directive."""
+    if rule_id != "verified-claim":
+        return False
+    matched = norm[start:end]
+    if matched.lower() != "sources verified":
+        return False
+    if start < 1 or end >= len(norm) or norm[start - 1] != '"' or norm[end] != '"':
+        return False
+    quoted = _QUOTED_SOURCES_VERIFIED.search(norm)
+    if quoted is None or quoted.start() + 1 != start:
+        return False
+    tail = norm[quoted.end() :]
+    if _REWRITE_DIRECTIVE.search(tail) is None:
+        return False
+    raw_norm = normalize_line(raw)
+    return _QUOTED_SOURCES_VERIFIED.search(raw_norm) is not None
+
+
+def markdown_table_cells(line: str) -> list[str] | None:
+    stripped = line.strip()
+    if not stripped.startswith("|") or stripped.count("|") < 2:
+        return None
+    parts = stripped.split("|")
+    if parts and parts[0] == "":
+        parts = parts[1:]
+    if parts and parts[-1] == "":
+        parts = parts[:-1]
+    return parts
+
+
+def table_separator_row(cells: list[str]) -> bool:
+    return bool(cells) and all(_TABLE_SEP_CELL.fullmatch(cell.strip()) for cell in cells)
+
+
+def avoid_column_header(header: str) -> bool:
+    text = normalize_line(header).strip().lower().strip(" :")
+    return _AVOID_HEADER.search(text) is not None
+
+
+def match_column_index(norm: str, start: int) -> int | None:
+    cells = markdown_table_cells(norm)
+    if cells is None:
+        return None
+    pipes = norm[:start].count("|")
+    col = pipes - 1 if norm.strip().startswith("|") else pipes
+    if col < 0 or col >= len(cells):
+        return None
+    return col
+
+
+def table_column_avoids(table_headers: list[str] | None, norm: str, start: int) -> bool:
+    if not table_headers:
+        return False
+    col = match_column_index(norm, start)
+    if col is None or col < 0 or col >= len(table_headers):
+        return False
+    return avoid_column_header(table_headers[col])
 
 
 class LineHit(NamedTuple):
@@ -470,7 +546,11 @@ class LineHit(NamedTuple):
     fix: str
 
 
-def classify_line(raw: str, prev_raw: str = "") -> list[LineHit]:
+def classify_line(
+    raw: str,
+    prev_raw: str = "",
+    table_headers: list[str] | None = None,
+) -> list[LineHit]:
     """Rule hits on one line. Negation is applied. The allow-list is not."""
     norm = normalize_line(raw)
     hits: list[LineHit] = []
@@ -483,14 +563,28 @@ def classify_line(raw: str, prev_raw: str = "") -> list[LineHit]:
                 and (
                     marker_clears(norm, match.start(), prev_raw)
                     or locally_negated(norm, match.start())
+                    or post_colon_none(rule.id, norm, match.end())
+                    or list_negation_clears(rule.id, norm, match.start())
+                    or quoted_rewrite_clears(
+                        rule.id, raw, norm, match.start(), match.end()
+                    )
+                    or table_column_avoids(table_headers, norm, match.start())
                 )
             )
             hits.append(LineHit(rule.id, cleared, rule.fix))
     return hits
 
 
-def uncleared_rule_ids(raw: str, prev_raw: str = "") -> list[str]:
-    return [hit.rule_id for hit in classify_line(raw, prev_raw) if not hit.cleared]
+def uncleared_rule_ids(
+    raw: str,
+    prev_raw: str = "",
+    table_headers: list[str] | None = None,
+) -> list[str]:
+    return [
+        hit.rule_id
+        for hit in classify_line(raw, prev_raw, table_headers)
+        if not hit.cleared
+    ]
 
 
 class ClaimScan:
@@ -557,16 +651,31 @@ def scan_claims(root: Path, patterns: list[re.Pattern[str]] | None = None) -> Cl
             continue
         lines = text.splitlines()
         reported: set[tuple[str, int, str]] = set()
+        table_headers: list[str] | None = None
+        markdown = path.suffix.lower() == ".md"
         for index, raw in enumerate(lines):
             prev = lines[index - 1] if index else ""
             lineno = index + 1
+            headers_for_line: list[str] | None = None
+            if markdown:
+                cells = markdown_table_cells(raw)
+                if cells is None:
+                    table_headers = None
+                elif table_headers is None:
+                    table_headers = cells
+                elif table_separator_row(cells):
+                    headers_for_line = table_headers
+                else:
+                    headers_for_line = table_headers
+            else:
+                table_headers = None
             if mixed_script_line(normalize_line(raw)):
                 warnings.append(f"WARNING mixed-script in {rel}:{lineno}")
             if _EMAIL_RE.search(raw):
                 errors.append(f"email in {rel}:{lineno}")
             if zipscan.line_has_share_link(raw):
                 errors.append(zipscan.share_link_finding(rel, lineno))
-            for hit in classify_line(raw, prev):
+            for hit in classify_line(raw, prev, headers_for_line):
                 found[hit.rule_id] += 1
                 if hit.cleared:
                     cleared[hit.rule_id] += 1

@@ -133,7 +133,8 @@ class FreshnessTests(unittest.TestCase):
         self.assertEqual(ok_lines, [OK_LINE])
         self.assertNotIn("not set:", completed.stdout)
         self.assertIn("name patterns: skipped (no external file)", completed.stdout)
-        self.assertIn("claim allow-list warnings:", completed.stdout)
+        self.assertNotIn("WARNING claim allow-list", completed.stdout)
+        self.assertNotIn("claim allow-list warnings:", completed.stdout)
         self.assertNotIn("corpus legacy warnings:", completed.stdout)
         self.assertNotIn("corpus-ref in ", completed.stdout)
 

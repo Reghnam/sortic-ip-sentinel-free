@@ -22,6 +22,7 @@ Content notes and changelog notes go through a pull request. Squash-merge only. 
 - LICENSE.md drops the pointer to a fuller edition. Licence terms unchanged.
 - Content notes and changelog notes land by squash-merge only.
 - ChatGPT/Codex pack frontmatter keeps `name`, `description`, `license`, and `metadata` only. Codex CLI 0.176.0+ omits skill descriptions from the default initial list; invoke `$sortic-ip-sentinel-free` or `/skills`, or set `omit_skill_descriptions = false` in `~/.codex/config.toml` and restart Codex CLI. Edition stays 0.5.83-free.
+- Claim-rule scan clears narrow prohibition and contrast-table contexts. Other positive claim matches fail as errors. Edition stays 0.5.83-free.
 
 ## [0.5.82-free] — 2026-11-30
 
