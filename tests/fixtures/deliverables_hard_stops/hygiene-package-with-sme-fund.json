@@ -1,0 +1,120 @@
+{
+  "schema": "sorticai.hygiene_package.v1",
+  "edition": "0.5.83-free",
+  "activation_level": "L3",
+  "output_register": "procedural_builder_worksheet",
+  "not_for_third_party": true,
+  "owner_gated": true,
+  "noticed": "Headless L3 asked for a hygiene package for an investor share.",
+  "snapshot": {
+    "building": "control software for a variable-load process",
+    "audience": "investors",
+    "exposure_risk_signal": "medium"
+  },
+  "show_hold": [
+    {
+      "item": "high-level architecture",
+      "action": "show",
+      "note": "block diagram only"
+    },
+    {
+      "item": "exact parameters",
+      "action": "hold",
+      "note": "keep private"
+    }
+  ],
+  "deliverables": [
+    {
+      "id": 1,
+      "name": "show_hold_map",
+      "status": "included"
+    },
+    {
+      "id": 2,
+      "name": "demo_hygiene_playbook",
+      "status": "offered"
+    },
+    {
+      "id": 3,
+      "name": "contribution_log",
+      "status": "offered"
+    },
+    {
+      "id": 4,
+      "name": "provisional_readiness",
+      "status": "offered"
+    },
+    {
+      "id": 5,
+      "name": "provenance_holdback_exposure",
+      "status": "offered"
+    },
+    {
+      "id": 6,
+      "name": "trade_secret_matrix",
+      "status": "offered"
+    },
+    {
+      "id": 7,
+      "name": "lite_prior_art_pointers",
+      "status": "offered"
+    },
+    {
+      "id": 8,
+      "name": "hygiene_package_json",
+      "status": "included"
+    }
+  ],
+  "holdbacks": [
+    "exact parameters",
+    "full source",
+    "production data"
+  ],
+  "contribution_log_started": false,
+  "agent_exposure": [],
+  "approval_required": true,
+  "evidence_or_blocked": "done requires path+link; promises and inbox-root dumps are not done",
+  "stop_or_decline": "none",
+  "next_hygiene_step": "Keep exact parameters off the investor leave-behind and store this JSON on the owner desk.",
+  "disclaimer": "Builder worksheet. Do not send these tables to third parties as legal analysis. SorticAI IP Sentinel (free edition) is automated / skill-assisted procedural hygiene help only. It is not legal advice and carries no guarantees. Consult qualified IP counsel.",
+  "sources_note": "High-level summaries only: EPO Guidelines G-II 3.3.1, USPTO 2025 AI inventorship guidance, WIPO principles. Public URLs located are not listed as checked sources.",
+  "sme_fund_pointer": {
+    "fired": true,
+    "level": "L3",
+    "instrument_label": "EUIPO SME Fund, IP Scan voucher",
+    "window_status": "closed_reopening_expected",
+    "window_note": "UNVERIFIED: When the national office page was read on 2026-10-04, it described vouchers 1 and 2 as closed on 23 April 2026 and described a reopening as expected in November 2026 with no day published, while the EUIPO side is UNVERIFIED.",
+    "last_verified": null,
+    "stale": true,
+    "sources": [
+      {
+        "label": "EUIPO SME Fund 2026 page",
+        "url": "https://www.euipo.europa.eu/en/sme-corner/sme-fund/2026"
+      },
+      {
+        "label": "national office page",
+        "url": "https://www.upv.gov.cz/sluzby/cosme-fund"
+      }
+    ],
+    "provider_must_be_listed": true,
+    "reimbursement_claim": "none",
+    "intake_sheet": {
+      "offered": true,
+      "included": false,
+      "fields": {
+        "sme_status_evidence": "unsure",
+        "vat_certificate_ready": "no",
+        "bank_confirmation_ready": "no",
+        "asset_names": [
+          "unfiled mark"
+        ],
+        "show_hold_map_exists": "yes",
+        "contribution_log_started": "no",
+        "public_next_90_days": "investor teaser categories only",
+        "prior_disclosure_or_filing": "unsure",
+        "preferred_listed_expert": ""
+      }
+    },
+    "not_the_official_report": true
+  }
+}

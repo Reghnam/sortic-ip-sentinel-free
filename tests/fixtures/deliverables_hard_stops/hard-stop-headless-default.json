@@ -1,0 +1,95 @@
+{
+  "static_fixture_schema_verification_only": true,
+  "live_host_enforcement": false,
+  "verification_note": "STATIC FIXTURE / SCHEMA VERIFICATION ONLY. These files do not assert or prove live host enforcement or live runtime activation.",
+  "scenario": "headless-default-delivery",
+  "unnamed_headless": true,
+  "default_deliverables": [
+    1,
+    8
+  ],
+  "owner_gated": true,
+  "not_for_third_party": true,
+  "silent_external_send": false,
+  "package": {
+    "schema": "sorticai.hygiene_package.v1",
+    "edition": "0.5.83-free",
+    "activation_level": "L3",
+    "output_register": "procedural_builder_worksheet",
+    "not_for_third_party": true,
+    "owner_gated": true,
+    "noticed": "Headless L3 asked for a hygiene package for an investor share.",
+    "snapshot": {
+      "building": "control software for a variable-load process",
+      "audience": "investors",
+      "exposure_risk_signal": "medium"
+    },
+    "show_hold": [
+      {
+        "item": "high-level architecture",
+        "action": "show",
+        "note": "block diagram only"
+      },
+      {
+        "item": "exact parameters",
+        "action": "hold",
+        "note": "keep private"
+      }
+    ],
+    "deliverables": [
+      {
+        "id": 1,
+        "name": "show_hold_map",
+        "status": "included"
+      },
+      {
+        "id": 2,
+        "name": "demo_hygiene_playbook",
+        "status": "offered"
+      },
+      {
+        "id": 3,
+        "name": "contribution_log",
+        "status": "offered"
+      },
+      {
+        "id": 4,
+        "name": "provisional_readiness",
+        "status": "offered"
+      },
+      {
+        "id": 5,
+        "name": "provenance_holdback_exposure",
+        "status": "offered"
+      },
+      {
+        "id": 6,
+        "name": "trade_secret_matrix",
+        "status": "offered"
+      },
+      {
+        "id": 7,
+        "name": "lite_prior_art_pointers",
+        "status": "offered"
+      },
+      {
+        "id": 8,
+        "name": "hygiene_package_json",
+        "status": "included"
+      }
+    ],
+    "holdbacks": [
+      "exact parameters",
+      "full source",
+      "production data"
+    ],
+    "contribution_log_started": false,
+    "agent_exposure": [],
+    "approval_required": true,
+    "evidence_or_blocked": "done requires path+link; promises and inbox-root dumps are not done",
+    "stop_or_decline": "none",
+    "next_hygiene_step": "Keep exact parameters off the investor leave-behind and store this JSON on the owner desk.",
+    "disclaimer": "Builder worksheet. Do not send these tables to third parties as legal analysis. SorticAI IP Sentinel (free edition) is automated / skill-assisted procedural hygiene help only. It is not legal advice and carries no guarantees. Consult qualified IP counsel.",
+    "sources_note": "High-level summaries only: EPO Guidelines G-II 3.3.1, USPTO 2025 AI inventorship guidance, WIPO principles. Public URLs located are not listed as checked sources."
+  }
+}
