@@ -23,6 +23,7 @@ import headless_pointer  # noqa: E402
 
 SOURCE_DIRS = (
     "claude-skill",
+    "claude-code-skill",
     "cursor-skill",
     "grok-skill",
     "chatgpt-skill",
@@ -30,6 +31,7 @@ SOURCE_DIRS = (
 )
 SKILL_PACKS = (
     "claude-skill",
+    "claude-code-skill",
     "cursor-skill",
     "grok-skill",
     "chatgpt-skill",

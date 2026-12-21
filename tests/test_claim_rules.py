@@ -29,6 +29,7 @@ def _load_sync():
 SYNC = _load_sync()
 SOURCE_PACK_DIRS = {
     "claude-skill",
+    "claude-code-skill",
     "cursor-skill",
     "grok-skill",
     "chatgpt-skill",
@@ -279,7 +280,7 @@ class ClaimRuleTests(unittest.TestCase):
                 (root / pack).mkdir()
                 (root / pack / "SKILL.md").write_text("hello\n", encoding="utf-8")
             errors = claim_rules.disclaimer_errors(root)
-            self.assertEqual(len(errors), 5)
+            self.assertEqual(len(errors), 6)
             (root / "SKILL.md").write_text("Not legal advice.\n", encoding="utf-8")
             for pack in claim_rules.PACK_DIRS:
                 (root / pack / "SKILL.md").write_text("not legal advice\n", encoding="utf-8")
@@ -290,7 +291,7 @@ class ClaimRuleTests(unittest.TestCase):
         self.assertIn('VERSION = "0.5.83-free"\n', text)
         self.assertIsNotNone(
             re.search(
-                r'^PACKS = \("chatgpt-skill", "claude-skill", "grok-skill", "cursor-skill"\)$',
+                r'^PACKS = \("chatgpt-skill", "claude-skill", "claude-code-skill", "grok-skill", "cursor-skill"\)$',
                 text,
                 re.M,
             )

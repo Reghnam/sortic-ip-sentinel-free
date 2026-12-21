@@ -98,6 +98,9 @@ ALLOWED_TEST_DIFFS = {
     "tests/test_host_read_scope.py",
     "tests/test_changelog_reads.py",
     "tests/test_scan_config.py",
+    "tests/test_sync_packs.py",
+    "tests/test_build_packs.py",
+    "tests/test_claude_paths.py",
 }
 RUN_STATE_UNIQUE = 82
 RUN_STATE_SORTED_SHA = "5ee4acdf389e34a929a172ea3fb848a802095e08b30e6e0dc86b32d48372d8ba"
@@ -118,7 +121,7 @@ def _sha(text: str) -> str:
 
 
 def _scope(path: str) -> str:
-    for pack in ("chatgpt-skill", "claude-skill", "cursor-skill", "grok-skill"):
+    for pack in ("chatgpt-skill", "claude-skill", "claude-code-skill", "cursor-skill", "grok-skill"):
         if path == pack or path.startswith(pack + "/"):
             return pack
     if path == "SKILL.md" or path.startswith("references/"):

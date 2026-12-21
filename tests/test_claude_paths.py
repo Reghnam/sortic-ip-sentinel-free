@@ -1,0 +1,213 @@
+"""claude.ai upload pack versus the Claude Code pack."""
+
+from __future__ import annotations
+
+import importlib.util
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+
+
+def _load(name: str, filename: str):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / filename)
+    if spec is None or spec.loader is None:
+        raise AssertionError(f"cannot load {filename}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+HYGIENE = _load("check_hygiene_claude_paths", "check-hygiene.py")
+BUILD = _load("build_packs_claude_paths", "build-packs.py")
+
+_CLAUDE_AI_EXTENSIONS = (
+    "when_to_use",
+    "when-to-use",
+    "user-invocable",
+    "disable-model-invocation",
+    "argument-hint",
+)
+
+
+def _write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def _folded_skill(description: str, extra: str = "") -> str:
+    return (
+        "---\n"
+        "name: sortic-ip-sentinel-free\n"
+        "description: >\n"
+        f"  {description}\n"
+        f"{extra}"
+        "---\n"
+        "body\n"
+    )
+
+
+class ClaudePathTests(unittest.TestCase):
+    def test_claude_ai_pack_keeps_name_and_description_only(self) -> None:
+        skill = ROOT / "claude-skill" / "SKILL.md"
+        keys = HYGIENE.frontmatter_keys(skill)
+        self.assertEqual(keys, ["name", "description"])
+        self.assertEqual(HYGIENE.claude_ai_frontmatter_errors(skill), [])
+        desc = HYGIENE.description_text(skill)
+        self.assertLessEqual(len(desc), 1024)
+        text = skill.read_text(encoding="utf-8")
+        self.assertNotIn("when_to_use:", text)
+        self.assertNotIn("when-to-use:", text)
+
+    def test_claude_ai_rejects_each_extension_key(self) -> None:
+        for key in _CLAUDE_AI_EXTENSIONS:
+            with self.subTest(key=key):
+                with tempfile.TemporaryDirectory() as raw:
+                    skill = Path(raw) / "SKILL.md"
+                    extra = f"{key}: planted\n"
+                    if key in {"when_to_use", "when-to-use"}:
+                        extra = f"{key}: >\n  Triggers: protect the IP.\n"
+                    _write(skill, _folded_skill("short description", extra))
+                    errors = HYGIENE.claude_ai_frontmatter_errors(skill)
+                    self.assertTrue(errors, key)
+                    joined = "\n".join(errors)
+                    self.assertIn(key, joined)
+
+    def test_claude_ai_description_of_1025_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            skill = Path(raw) / "SKILL.md"
+            _write(skill, _folded_skill("x" * 1025))
+            errors = HYGIENE.claude_ai_frontmatter_errors(skill)
+            self.assertTrue(any("1025" in item and "1024" in item for item in errors), errors)
+            desc = HYGIENE.description_text(skill)
+            self.assertEqual(len(desc), 1025)
+
+    def test_claude_ai_description_of_1024_passes_length(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            skill = Path(raw) / "SKILL.md"
+            _write(skill, _folded_skill("x" * 1024))
+            errors = HYGIENE.claude_ai_frontmatter_errors(skill)
+            self.assertEqual(errors, [])
+            self.assertEqual(len(HYGIENE.description_text(skill)), 1024)
+
+    def test_claude_code_pack_ships_when_to_use(self) -> None:
+        skill = ROOT / "claude-code-skill" / "SKILL.md"
+        keys = HYGIENE.frontmatter_keys(skill)
+        self.assertEqual(keys, ["name", "description", "when_to_use"])
+        self.assertEqual(HYGIENE.claude_code_frontmatter_errors(skill), [])
+        desc = HYGIENE.description_text(skill)
+        when = HYGIENE.folded_field(skill, "when_to_use")
+        self.assertEqual(len(desc), 999)
+        self.assertEqual(len(when), 522)
+        self.assertEqual(len(desc) + len(when), 1521)
+        self.assertLessEqual(len(desc) + len(when), 1536)
+        self.assertTrue(when.startswith("Triggers:"))
+        self.assertEqual(
+            (ROOT / "claude-code-skill" / "LICENSE.md").read_bytes(),
+            (ROOT / "LICENSE.md").read_bytes(),
+        )
+        self.assertTrue((ROOT / "claude-code-skill" / "README.md").is_file())
+        self.assertTrue((ROOT / "claude-code-skill" / "references").is_dir())
+        readme = (ROOT / "claude-code-skill" / "README.md").read_text(encoding="utf-8")
+        self.assertIn("v0.5.83-free", readme)
+        self.assertIn("Not legal advice. No guarantees. Free only.", readme)
+        self.assertIn("UNVERIFIED / pending owner run", readme)
+
+    def test_claude_code_rejects_missing_when_to_use(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            skill = Path(raw) / "SKILL.md"
+            _write(skill, _folded_skill("short description"))
+            errors = HYGIENE.claude_code_frontmatter_errors(skill)
+            self.assertTrue(any("missing when_to_use" in item for item in errors), errors)
+
+    def test_claude_code_rejects_hyphenated_when_to_use(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            skill = Path(raw) / "SKILL.md"
+            extra = "when-to-use: >\n  Triggers: protect the IP.\n"
+            _write(skill, _folded_skill("short description", extra))
+            errors = HYGIENE.claude_code_frontmatter_errors(skill)
+            joined = "\n".join(errors)
+            self.assertIn("when-to-use", joined)
+            self.assertIn("when_to_use", joined)
+
+    def test_claude_code_combined_1536_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            skill = Path(raw) / "SKILL.md"
+            extra = "when_to_use: >\n  " + ("y" * 536) + "\n"
+            _write(skill, _folded_skill("x" * 1000, extra))
+            desc = HYGIENE.description_text(skill)
+            when = HYGIENE.folded_field(skill, "when_to_use")
+            self.assertEqual(len(desc) + len(when), 1536)
+            self.assertEqual(HYGIENE.claude_code_frontmatter_errors(skill), [])
+
+    def test_claude_code_combined_1537_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            skill = Path(raw) / "SKILL.md"
+            extra = "when_to_use: >\n  " + ("y" * 537) + "\n"
+            _write(skill, _folded_skill("x" * 1000, extra))
+            desc = HYGIENE.description_text(skill)
+            when = HYGIENE.folded_field(skill, "when_to_use")
+            self.assertEqual(len(desc) + len(when), 1537)
+            errors = HYGIENE.claude_code_frontmatter_errors(skill)
+            self.assertTrue(any("1537" in item and "1536" in item for item in errors), errors)
+
+    def test_packs_stay_synced_with_root(self) -> None:
+        completed = subprocess.run(
+            [sys.executable, "scripts/sync-packs.py", "--check"],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        root_body = HYGIENE.body_after_frontmatter(ROOT / "SKILL.md")
+        code_body = HYGIENE.body_after_frontmatter(ROOT / "claude-code-skill" / "SKILL.md")
+        self.assertEqual(code_body, root_body)
+        self.assertEqual(
+            HYGIENE.description_text(ROOT / "claude-code-skill" / "SKILL.md"),
+            HYGIENE.description_text(ROOT / "SKILL.md"),
+        )
+
+    def test_zip_names_stay_on_the_two_claude_paths(self) -> None:
+        skill = BUILD.read_skill_name(ROOT / "claude-skill")
+        self.assertEqual(BUILD.zip_name("claude-skill", HYGIENE.VERSION, skill), f"{skill}.zip")
+        self.assertEqual(
+            BUILD.zip_name("claude-code-skill", HYGIENE.VERSION),
+            f"free-ip-sentinel-claude-code-v{HYGIENE.VERSION}.zip",
+        )
+        members, folder = BUILD.zip_members("claude-skill", ROOT / "claude-skill")
+        self.assertEqual(folder, skill)
+        self.assertTrue(all(name.startswith(skill + "/") for name in members))
+        code_members, code_folder = BUILD.zip_members(
+            "claude-code-skill", ROOT / "claude-code-skill"
+        )
+        self.assertIsNone(code_folder)
+        self.assertIn("SKILL.md", code_members)
+
+    def test_docs_separate_the_two_paths(self) -> None:
+        for rel in (
+            "claude-skill/README.md",
+            "claude-skill/SETUP.md",
+            "claude-code-skill/README.md",
+        ):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("claude-skill/", text, rel)
+            self.assertIn("claude-code-skill/", text, rel)
+            self.assertIn("sortic-ip-sentinel-free.zip", text, rel)
+            self.assertIn("when_to_use", text, rel)
+            self.assertIn("1,024", text, rel)
+            self.assertIn("1,536", text, rel)
+            self.assertIn("UNVERIFIED / pending owner run", text, rel)
+            self.assertIn("~/.claude/skills/sortic-ip-sentinel-free/", text, rel)
+            self.assertIn(".claude/skills/sortic-ip-sentinel-free/", text, rel)
+
+
+if __name__ == "__main__":
+    unittest.main()

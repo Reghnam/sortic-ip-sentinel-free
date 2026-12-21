@@ -42,11 +42,16 @@ class BuildPackTests(unittest.TestCase):
             code = BUILD.build(ROOT, dist)
             self.assertEqual(code, 0)
             zips = sorted(dist.glob("*.zip"))
-            self.assertEqual(len(zips), 4)
+            self.assertEqual(len(zips), 5)
             edition = _edition()
             skill = BUILD.read_skill_name(ROOT / "claude-skill")
             names = {path.name for path in zips}
             self.assertIn(f"{skill}.zip", names)
+            self.assertIn("sortic-ip-sentinel-free.zip", names)
+            self.assertIn(
+                f"free-ip-sentinel-claude-code-v{edition}.zip",
+                names,
+            )
             for path in zips:
                 if path.name == f"{skill}.zip":
                     self.assertNotIn(edition, path.name)

@@ -27,7 +27,13 @@ def _load_build():
 
 
 BUILD = _load_build()
-SOURCE_SKILL_DIRS = ("claude-skill", "cursor-skill", "grok-skill", "chatgpt-skill")
+SOURCE_SKILL_DIRS = (
+    "claude-skill",
+    "claude-code-skill",
+    "cursor-skill",
+    "grok-skill",
+    "chatgpt-skill",
+)
 
 
 def _write_fixture(path: Path, text: str) -> None:
