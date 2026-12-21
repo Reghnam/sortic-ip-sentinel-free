@@ -97,6 +97,7 @@ ALLOWED_TEST_DIFFS = {
     "tests/test_run_evals_cli.py",
     "tests/test_host_read_scope.py",
     "tests/test_changelog_reads.py",
+    "tests/test_scan_config.py",
 }
 RUN_STATE_UNIQUE = 82
 RUN_STATE_SORTED_SHA = "5ee4acdf389e34a929a172ea3fb848a802095e08b30e6e0dc86b32d48372d8ba"

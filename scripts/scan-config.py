@@ -93,6 +93,12 @@ def _rule_path_lists(data: dict) -> list[list[str]]:
     if not isinstance(rules, list) or not all(isinstance(rule, dict) for rule in rules):
         raise SystemExit("config rules must be tables")
     for rule in rules:
+        if "allowlist" in rule and not isinstance(rule["allowlist"], dict):
+            raise SystemExit("config rule allowlists must be tables")
+        if "allowlists" in rule:
+            listed = rule["allowlists"]
+            if listed is not None and not isinstance(listed, list):
+                raise SystemExit("config rule allowlists must be tables")
         groups = rule.get("allowlists") or []
         if not isinstance(groups, list):
             raise SystemExit("config rule allowlists must be tables")
