@@ -95,13 +95,16 @@ ALLOWED_TEST_DIFFS = {
     "tests/test_eval_fixtures.py",
     "tests/test_release_residuals.py",
     "tests/test_run_evals_cli.py",
+    "tests/test_host_read_scope.py",
+    "tests/test_changelog_reads.py",
 }
 RUN_STATE_UNIQUE = 82
 RUN_STATE_SORTED_SHA = "5ee4acdf389e34a929a172ea3fb848a802095e08b30e6e0dc86b32d48372d8ba"
 HOST_FACT_ROWS = 81
-HOST_FACT_SORTED_SHA = "dc630dbc57c4de82b7391c1cbb1e4245d111b8b19ac22af7d90cecd5a0b7e45a"
+HOST_FACT_SORTED_SHA = "360a96188abbd4eb01d80fd80ab768c8f292177cbf8921b95eb1138741a4e8e3"
 HOST_FACT_HASH_ROWS = 127
-HOST_FACT_HASH_SORTED_SHA = "129757ec5d1c8eda7e50aeb65ca9f6c254a2c958a90d2ba2b26991749ac4c235"
+HOST_FACT_HASH_SORTED_SHA = "44f3626c0d6bce6687f77826e6c21456a9b3634e17ef3079ff6a7caec9d3d583"
+HOST_FACT_DEST = "docs/host-reads/archive/2026-11.md"
 DATED_HOST_FACT_ROWS = 46
 DATED_HOST_FACT_SORTED_SHA = "54c4d58590a9b71ccb571366ffcbfd8b669c84920fb8891e44f08b6d785f83c6"
 _MOVED_HOST_FACTS = "## Moved from the skill body and other repo files on 2026-11-30. No read date recorded."
@@ -119,6 +122,9 @@ def _scope(path: str) -> str:
             return pack
     if path == "SKILL.md" or path.startswith("references/"):
         return "root"
+    # Rotated host-read archive files stay in the ROLLING survival scope.
+    if path == "docs/host-reads/ROLLING.md" or path.startswith("docs/host-reads/archive/"):
+        return "docs/host-reads/ROLLING.md"
     return path
 
 
@@ -410,13 +416,34 @@ def _host_fact_exceptions() -> set[tuple[str, int, str]]:
     return {(row[0], int(row[1]), row[2]) for row in rows[1:]}
 
 
+def _host_read_markdown() -> list[tuple[str, str]]:
+    folder = ROOT / "docs" / "host-reads"
+    found: list[tuple[str, str]] = []
+    index = ROOT / "docs" / "host-reads.md"
+    if index.is_file():
+        found.append(("docs/host-reads.md", index.read_text(encoding="utf-8")))
+    for path in sorted(folder.rglob("*.md")):
+        if path.is_file():
+            found.append((path.relative_to(ROOT).as_posix(), path.read_text(encoding="utf-8")))
+    return found
+
+
+def _host_fact_sentence(digest: str) -> str:
+    for rel, text in _host_read_markdown():
+        for sentence in _units(rel, text):
+            if _sha(sentence) == digest:
+                return sentence
+    raise AssertionError(digest)
+
+
 def _moved_host_fact_counts() -> Counter[str]:
-    text = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
+    rel = HOST_FACT_DEST
+    text = (ROOT / rel).read_text(encoding="utf-8")
     marker = "\n" + _MOVED_HOST_FACTS + "\n"
     moved = text[text.index(marker) + 1 :]
     counts: Counter[str] = Counter()
     armed = False
-    for sentence in _units("docs/host-reads/ROLLING.md", moved):
+    for sentence in _units(rel, moved):
         if sentence == _MOVED_HOST_FACTS:
             armed = True
             continue
@@ -461,6 +488,8 @@ def _dated_host_fact_budget() -> Counter[str]:
 
 def _rolling_parts(text: str) -> tuple[str, str]:
     marker = "\n" + _MOVED_HOST_FACTS + "\n"
+    if marker not in text:
+        return text, ""
     split_at = text.index(marker)
     return text[:split_at], text[split_at:]
 
@@ -502,7 +531,7 @@ def _host_fact_outside() -> list[tuple[str, int, str]]:
             continue
         rel = path.relative_to(ROOT).as_posix()
         text = path.read_text(encoding="utf-8")
-        if rel == "docs/host-reads/ROLLING.md":
+        if rel == "docs/host-reads/ROLLING.md" or rel.startswith("docs/host-reads/archive/"):
             dated, moved = _rolling_parts(text)
             for lineno, sentence in _located_units(rel, dated):
                 take(rel, lineno, sentence, dated=True)
@@ -774,7 +803,7 @@ class ApplyGatesTest(unittest.TestCase):
         for row in host_rows:
             self.assertEqual(len(row), 2)
             self.assertRegex(row[0], r"^[0-9a-f]{64}$")
-            self.assertEqual(row[1], "docs/host-reads/ROLLING.md")
+            self.assertEqual(row[1], HOST_FACT_DEST)
         removed_header, *removed_rows = _read_tsv(ROOT / "tests" / "pr1_removed_lines.tsv")
         self.assertEqual(removed_header, ["file", "line", "sha256", "tag"])
         for row in removed_rows:
@@ -826,16 +855,14 @@ class ApplyGatesTest(unittest.TestCase):
             if rel not in by_file:
                 by_file[rel] = {_sha(sentence) for sentence in _units(rel, (ROOT / rel).read_text(encoding="utf-8"))}
             self.assertNotIn(digest, by_file[rel], rel)
-        rolling = {
+        host_reads = {
             _sha(sentence)
-            for sentence in _units(
-                "docs/host-reads/ROLLING.md",
-                (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8"),
-            )
+            for rel, text in _host_read_markdown()
+            for sentence in _units(rel, text)
         }
         for rel, _line, digest, _tag in deferred:
             self.assertEqual(rel, "docs/host-reads/ROLLING.md")
-            self.assertNotIn(digest, rolling)
+            self.assertNotIn(digest, host_reads)
             self.assertNotIn(digest, by_file.get(rel, set()))
 
     def test_no_growth_matches_baseline_and_plants_fail(self) -> None:
@@ -965,7 +992,9 @@ class ApplyGatesTest(unittest.TestCase):
         self.assertNotIn(pin, {digest for _scope, digest, _count in self.must})
 
     def test_rolling_dated_sections_stay_main_and_are_not_repeated(self) -> None:
-        current = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
+        rolling = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
+        november = (ROOT / "docs" / "host-reads" / "archive" / "2026-11.md").read_text(encoding="utf-8")
+        december = (ROOT / "docs" / "host-reads" / "archive" / "2026-12.md").read_text(encoding="utf-8")
         base = subprocess.check_output(
             ["git", "show", f"{BASE}:docs/host-reads/ROLLING.md"],
             cwd=ROOT,
@@ -976,17 +1005,50 @@ class ApplyGatesTest(unittest.TestCase):
             _deferred_hashes(),
         )
         self.assertNotEqual(stripped, base)
-        self.assertTrue(current.startswith(stripped))
-        text = current
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "check_hygiene_pr1",
+            ROOT / "scripts" / "check-hygiene.py",
+        )
+        if spec is None or spec.loader is None:
+            raise AssertionError("cannot load check-hygiene.py")
+        hygiene_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(hygiene_mod)
+        combined_units = set()
+        for rel, text in _host_read_markdown():
+            combined_units.update(_units(rel, text))
+        refill_plural = re.compile(r"\brefills?\b", re.I)
+        for sentence in _units("docs/host-reads/ROLLING.md", stripped):
+            if any(pattern.search(sentence) for pattern in hygiene_mod.HOST_READ_OPS_PATTERNS):
+                continue
+            if refill_plural.search(sentence):
+                continue
+            self.assertIn(sentence, combined_units, sentence)
+        self.assertTrue(rolling.startswith("# Content-only host reads"))
+        combined = november + "\n" + december + "\n" + rolling
         for day in (19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30):
-            self.assertEqual(text.count(f"## 2026-11-{day:02d} "), 1)
+            heading = f"## 2026-11-{day:02d} "
+            self.assertEqual(november.count(heading), 1)
+            self.assertEqual(combined.count(heading), 1)
+        for day in range(1, 9):
+            heading = f"## 2026-12-{day:02d} "
+            self.assertEqual(december.count(heading), 1)
+            self.assertEqual(combined.count(heading), 1)
+        for day in (9, 16, 17):
+            heading = f"## 2026-12-{day:02d} "
+            self.assertEqual(rolling.count(heading), 1)
+            self.assertEqual(combined.count(heading), 1)
+        self.assertIn(_MOVED_HOST_FACTS, november)
+        self.assertNotIn(_MOVED_HOST_FACTS, rolling)
+        self.assertLessEqual((ROOT / "docs" / "host-reads" / "ROLLING.md").stat().st_size, 40960)
 
     def test_moved_host_facts_stay_and_a_missing_one_fails(self) -> None:
         self.assertEqual(len(self.host_facts), HOST_FACT_ROWS)
         for _digest, dest in self.host_facts:
-            self.assertEqual(dest, "docs/host-reads/ROLLING.md")
-        text = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
-        have = Counter(_sha(sentence) for sentence in _units("docs/host-reads/ROLLING.md", text))
+            self.assertEqual(dest, HOST_FACT_DEST)
+        text = (ROOT / HOST_FACT_DEST).read_text(encoding="utf-8")
+        have = Counter(_sha(sentence) for sentence in _units(HOST_FACT_DEST, text))
         _require_host_facts(have, self.host_facts)
         digest = self.host_facts[0][0]
         short = Counter(have)
@@ -1006,14 +1068,12 @@ class ApplyGatesTest(unittest.TestCase):
         self.assertEqual(len(removed_only), 60)
         self.assertEqual(len(allow), RUN_STATE_UNIQUE)
         self.assertEqual(_host_read_violations(), [])
-        rolling = {
+        host_reads = {
             _sha(sentence)
-            for sentence in _units(
-                "docs/host-reads/ROLLING.md",
-                (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8"),
-            )
+            for rel, text in _host_read_markdown()
+            for sentence in _units(rel, text)
         }
-        self.assertTrue(deferred.isdisjoint(rolling))
+        self.assertTrue(deferred.isdisjoint(host_reads))
 
     def test_planted_removed_sentence_under_host_reads_fails(self) -> None:
         removed_only = _run_state_allowlist() - _deferred_hashes()
@@ -1043,7 +1103,7 @@ class ApplyGatesTest(unittest.TestCase):
         self.assertTrue(restored.isdisjoint(catalog))
         counts = _moved_host_fact_counts()
         for digest, dest in self.host_facts:
-            self.assertEqual(dest, "docs/host-reads/ROLLING.md")
+            self.assertEqual(dest, HOST_FACT_DEST)
             self.assertEqual(counts[digest], 1, digest)
         exceptions = _host_fact_exceptions()
         self.assertTrue({digest for _rel, _line, digest in exceptions} <= set(catalog))
@@ -1068,10 +1128,7 @@ class ApplyGatesTest(unittest.TestCase):
 
     def test_planted_host_fact_in_a_pack_reference_fails(self) -> None:
         digest = self.host_facts[0][0]
-        text = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
-        sentence = next(
-            item for item in _units("docs/host-reads/ROLLING.md", text) if _sha(item) == digest
-        )
+        sentence = _host_fact_sentence(digest)
         path = ROOT / "chatgpt-skill" / "references" / "_b5_plant.md"
         path.write_text(sentence + "\n", encoding="utf-8")
         try:
@@ -1087,11 +1144,8 @@ class ApplyGatesTest(unittest.TestCase):
         digest = self.host_facts[0][0]
         path = ROOT / "docs" / "host-reads" / "ROLLING.md"
         original = path.read_text(encoding="utf-8")
-        sentence = next(
-            item for item in _units("docs/host-reads/ROLLING.md", original) if _sha(item) == digest
-        )
-        dated, _moved = _rolling_parts(original)
-        path.write_text(dated + sentence + "\n" + original[len(dated) :], encoding="utf-8")
+        sentence = _host_fact_sentence(digest)
+        path.write_text(original + sentence + "\n", encoding="utf-8")
         try:
             violations = _host_fact_outside()
             self.assertTrue(
@@ -1103,10 +1157,7 @@ class ApplyGatesTest(unittest.TestCase):
 
     def test_planted_host_fact_bullet_mid_hitl_fails(self) -> None:
         digest = self.host_facts[0][0]
-        text = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
-        sentence = next(
-            item for item in _units("docs/host-reads/ROLLING.md", text) if _sha(item) == digest
-        )
+        sentence = _host_fact_sentence(digest)
         path = ROOT / "HITL-LUNCH.md"
         original = path.read_text(encoding="utf-8")
         lines = original.splitlines(keepends=True)
@@ -1175,8 +1226,7 @@ class ApplyGatesTest(unittest.TestCase):
 
     def test_planted_host_fact_star_and_number_bullets_fail(self) -> None:
         digest = self.host_facts[0][0]
-        text = (ROOT / "docs" / "host-reads" / "ROLLING.md").read_text(encoding="utf-8")
-        sentence = next(item for item in _units("docs/host-reads/ROLLING.md", text) if _sha(item) == digest)
+        sentence = _host_fact_sentence(digest)
         path = ROOT / "HITL-LUNCH.md"
         original = path.read_text(encoding="utf-8")
         for prefix in ("* ", "1. "):

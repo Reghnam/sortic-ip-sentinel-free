@@ -154,6 +154,26 @@ CHANGELOG_OPS_PHRASES = (
     "returned no messages",
 )
 CHANGELOG_READ_LINE_CAP = 40
+ROLLING_BYTE_CAP = 40960
+HOST_READ_SCAN_FILES = (
+    "docs/host-reads.md",
+    "docs/host-reads/ROLLING.md",
+)
+# Word-bounded, case-insensitive. Ordinary public prose such as install,
+# protected lane, and project export does not match these patterns.
+HOST_READ_OPS_PATTERNS = (
+    re.compile(r"\bsidecar\b", re.I),
+    re.compile(r"\bwatchdog\b", re.I),
+    re.compile(r"\blanded ticks?\b", re.I),
+    re.compile(r"\bchat exports?\b", re.I),
+    re.compile(r"\b(queue depth|low queue)\b", re.I),
+    re.compile(r"\bwriter (went|is still) silent\b", re.I),
+    re.compile(r"\b(stall (flag|note)|not a stall)\b", re.I),
+    re.compile(r"\brefill\b", re.I),
+    re.compile(r"\bcredit wall\b", re.I),
+    re.compile(r"\b(live-loop|loop is alive)\b", re.I),
+    re.compile(r"\b(truncated automation digest|token-refresh timeout)\b", re.I),
+)
 _SHORT_DESC_EDITION = re.compile(
     r'(?m)^  short-description:\s*"[^\n]*\bv(\d+\.\d+\.\d+-free)(?![A-Za-z0-9+-])'
 )
@@ -636,6 +656,52 @@ def banned_exit_code(root: Path) -> int:
     return 0
 
 
+def host_read_scan_paths(root: Path) -> list[Path]:
+    """docs/host-reads.md, ROLLING.md, and archive markdown files."""
+    found: list[Path] = []
+    for rel in HOST_READ_SCAN_FILES:
+        path = root / rel
+        if path.is_file():
+            found.append(path)
+    archive = root / "docs" / "host-reads" / "archive"
+    if archive.is_dir():
+        found.extend(sorted(path for path in archive.rglob("*.md") if path.is_file()))
+    return found
+
+
+def host_read_ops_findings(root: Path) -> list[str]:
+    """Operator-state phrases in the public host-read notes."""
+    errors: list[str] = []
+    for path in host_read_scan_paths(root):
+        rel = path.relative_to(root).as_posix()
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            errors.append(f"{rel} host-read operator scan unreadable")
+            continue
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for pattern in HOST_READ_OPS_PATTERNS:
+                match = pattern.search(line)
+                if match:
+                    errors.append(
+                        f"{rel}:{lineno}: host-read operator phrase: {match.group(0)}"
+                    )
+    return errors
+
+
+def rolling_byte_cap_findings(root: Path) -> list[str]:
+    """Fail when docs/host-reads/ROLLING.md grows past the byte cap."""
+    path = root / "docs" / "host-reads" / "ROLLING.md"
+    if not path.is_file():
+        return ["docs/host-reads/ROLLING.md is missing"]
+    size = path.stat().st_size
+    if size > ROLLING_BYTE_CAP:
+        return [
+            f"docs/host-reads/ROLLING.md is {size} bytes (cap {ROLLING_BYTE_CAP})"
+        ]
+    return []
+
+
 def strict_changelog_enabled(flag: bool, env: str | None) -> bool:
     """Strict mode is opt-in. The default check only prints warnings."""
     return bool(flag) or env == "1"
@@ -979,6 +1045,8 @@ def _hygiene(args: argparse.Namespace) -> int:
     errors.extend(license_version_errors(ROOT))
     errors.extend(edition_pin_errors(ROOT))
     errors.extend(tree_leak_errors(ROOT))
+    errors.extend(host_read_ops_findings(ROOT))
+    errors.extend(rolling_byte_cap_findings(ROOT))
 
     changelog_findings = changelog_read_findings(
         (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
