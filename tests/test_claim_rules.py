@@ -1,4 +1,4 @@
-"""Claim rules, negation, allow-list, and external name patterns."""
+"""Claim rules, negation, contextual exceptions, and external name patterns."""
 
 from __future__ import annotations
 
@@ -251,37 +251,153 @@ class ClaimRuleTests(unittest.TestCase):
         self.assertEqual(claim_rules.uncleared_rule_ids("**not legal advice**"), [])
         self.assertIn("legal-advice-positive", claim_rules.uncleared_rule_ids("this is **legal advice**"))
 
-    def test_allow_list_invariants(self) -> None:
-        files: dict[str, list[Path]] = {}
-        for path in claim_rules.iter_claim_files(ROOT):
-            rel = path.relative_to(ROOT).as_posix()
-            files.setdefault(claim_rules.pack_relative(rel), []).append(path)
-        seen: set[tuple[str, str, str]] = set()
-        self.assertGreaterEqual(len(claim_rules.ALLOW_LIST), 1)
-        for entry in claim_rules.ALLOW_LIST:
-            self.assertTrue(entry.reason.strip())
-            self.assertIn(entry.kind, {"false-positive", "legacy-claim-review"})
-            self.assertNotIn(Path(entry.path).name, claim_rules.NEW_FILE_NAMES)
-            key = (entry.rule_id, entry.path, entry.line)
-            self.assertNotIn(key, seen)
-            seen.add(key)
-            matched = False
-            for path in files.get(entry.path, []):
-                lines = path.read_text(encoding="utf-8").splitlines()
-                for index, raw in enumerate(lines):
-                    if raw.strip() != entry.line:
-                        continue
-                    prev = lines[index - 1] if index else ""
-                    if entry.rule_id in claim_rules.uncleared_rule_ids(raw, prev):
-                        matched = True
-            self.assertTrue(matched, entry.path)
+    def test_allow_list_is_empty(self) -> None:
+        self.assertEqual(claim_rules.ALLOW_LIST, ())
+        self.assertEqual(claim_rules.ALLOW_INDEX, {})
+        for name in claim_rules.NEW_FILE_NAMES:
+            self.assertFalse(any(entry.path.endswith(name) for entry in claim_rules.ALLOW_LIST))
 
     def test_real_tree_claims_pass(self) -> None:
         scan = claim_rules.scan_claims(ROOT)
         self.assertEqual(scan.errors, [])
-        self.assertGreater(scan.allow_count, 0)
+        self.assertEqual(scan.allow_count, 0)
+        self.assertEqual(scan.warnings, [])
+        self.assertFalse(any("claim allow-list" in item for item in scan.warnings))
         for name in claim_rules.NEW_FILE_NAMES:
             self.assertFalse(any(entry.path.endswith(name) for entry in claim_rules.ALLOW_LIST))
+
+    def test_contextual_prohibition_exceptions_pass(self) -> None:
+        genuine = (
+            "**Free only · Guarantees:** none · **Not legal advice**",
+            "Guarantees: none",
+            "Guarantees: zero",
+            "Guarantees: no",
+            (
+                '"A plan is not a build. Does not add a money-back line, a percent, '
+                "a hosting claim, a compliance claim, or a guarantee, or an unverified "
+                'public-call date. Not legal advice stays."'
+            ),
+            "Does not add a hosting claim, or a guarantee.",
+            "Do not add a percent, or a guarantee.",
+            "Never adds a hosting claim, or a guarantee.",
+            (
+                '- Headless host offered a picker → ignore; print 1–8; default-deliver 1+8 '
+                'if unnamed. Invented deadline/status/"sources verified" → rewrite per '
+                "`references/output-language-hygiene.md`."
+            ),
+            'Invented wording "sources verified" -> rewrite before send.',
+        )
+        for line in genuine:
+            with self.subTest(line=line):
+                self.assertEqual(claim_rules.uncleared_rule_ids(line), [])
+        table = "| Public URL located (title match). | Sources verified / links validated. |"
+        self.assertEqual(
+            claim_rules.uncleared_rule_ids(table, table_headers=["Do", "Do not"]),
+            [],
+        )
+        self.assertEqual(
+            claim_rules.uncleared_rule_ids(
+                "| Keep the URL. | Sources verified. |",
+                table_headers=["Say", "Do not say"],
+            ),
+            [],
+        )
+        self.assertEqual(
+            claim_rules.uncleared_rule_ids(
+                "| Keep the URL. | Sources verified. |",
+                table_headers=["Say", "Avoid"],
+            ),
+            [],
+        )
+
+    def test_contextual_exceptions_stay_fail_closed(self) -> None:
+        flagged = (
+            ("Guarantees: full protection", "guaranteed"),
+            ("Guarantees: yes", "guaranteed"),
+            ("We guarantee results", "guaranteed"),
+            ("Adds a hosting claim or a guarantee", "guaranteed"),
+            ("Does not add a hosting claim, but we offer a guarantee", "guaranteed"),
+            ("We do not add fees, and results are guaranteed.", "guaranteed"),
+            ("We do not add fees or delays and we guarantee a patent.", "guaranteed"),
+            ("Guaranteed: no risk of rejection.", "guaranteed"),
+            ("Guarantees: no risk of rejection.", "guaranteed"),
+            ("Guarantees: zero chance of rejection.", "guaranteed"),
+            ("Sources verified for all claims", "verified-claim"),
+            ('"sources verified"', "verified-claim"),
+            ("sources verified → rewrite", "verified-claim"),
+            ('"sources verified" without a rewrite directive', "verified-claim"),
+        )
+        for line, rule_id in flagged:
+            with self.subTest(line=line):
+                self.assertIn(rule_id, claim_rules.uncleared_rule_ids(line))
+        self.assertIn(
+            "verified-claim",
+            claim_rules.uncleared_rule_ids(
+                "| Sources verified. | Bad wording. |",
+                table_headers=["Say", "Do not say"],
+            ),
+        )
+        self.assertIn(
+            "verified-claim",
+            claim_rules.uncleared_rule_ids(
+                "| Public URL located (title match). | Sources verified / links validated. |"
+            ),
+        )
+        self.assertIn(
+            "verified-claim",
+            claim_rules.uncleared_rule_ids(
+                "| Sources verified. | Keep the URL. |",
+                table_headers=["Do", "Do not"],
+            ),
+        )
+        self.assertIn(
+            "verified-claim",
+            claim_rules.uncleared_rule_ids(
+                "| 1 | Sources verified. |",
+                table_headers=["Step", "How we avoid delays"],
+            ),
+        )
+        self.assertFalse(claim_rules.avoid_column_header("How we avoid delays"))
+        self.assertFalse(claim_rules.avoid_column_header("Avoid delays"))
+        self.assertTrue(claim_rules.avoid_column_header("Do not"))
+        self.assertTrue(claim_rules.avoid_column_header("Avoid"))
+
+    def test_markdown_table_scan_resets_and_keeps_say_column(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            (root / "SKILL.md").write_text("Not legal advice.\n", encoding="utf-8")
+            for pack in claim_rules.PACK_DIRS:
+                (root / pack).mkdir()
+                (root / pack / "SKILL.md").write_text("not legal advice\n", encoding="utf-8")
+            (root / "references").mkdir()
+            (root / "references" / "note.md").write_text(
+                "\n".join(
+                    (
+                        "| Do | Do not |",
+                        "|----|--------|",
+                        "| Public URL located (title match). | Sources verified / links validated. |",
+                        "",
+                        "| Say | Do not say |",
+                        "|-----|------------|",
+                        "| Sources verified. | Bad wording. |",
+                        "",
+                        "Sources verified for all claims.",
+                        "",
+                        "| Step | How we avoid delays |",
+                        "|------|---------------------|",
+                        "| 1 | Sources verified. |",
+                    )
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            scan = claim_rules.scan_claims(root)
+        blob = "\n".join(scan.errors)
+        self.assertIn("claim rule verified-claim in references/note.md:7", blob)
+        self.assertIn("claim rule verified-claim in references/note.md:9", blob)
+        self.assertIn("claim rule verified-claim in references/note.md:13", blob)
+        self.assertNotIn("references/note.md:3", blob)
+        self.assertEqual(scan.allow_count, 0)
 
     def test_missing_disclaimer_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

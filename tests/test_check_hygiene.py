@@ -497,6 +497,45 @@ class HygieneCliBehaviourTests(unittest.TestCase):
         self.assertNotIn(token, source)
         self.assertNotIn(shape, source)
 
+    def test_cli_planted_positive_claim_fails(self) -> None:
+        plants = (
+            ("guarantee", "We guarantee patent approval.", "claim rule guaranteed in README.md:"),
+            ("verified", "Sources verified for all links.", "claim rule verified-claim in README.md:"),
+        )
+        for label, sentence, needle in plants:
+            with self.subTest(plant=label):
+                case_tmp = Path(tempfile.mkdtemp())
+                self.addCleanup(lambda path=case_tmp: shutil.rmtree(path, ignore_errors=True))
+                repo = _repo_copy(case_tmp)
+                readme = repo / "README.md"
+                original = readme.read_text(encoding="utf-8")
+                readme.write_text(original + "\n" + sentence + "\n", encoding="utf-8")
+                _inside(repo, readme)
+                completed = _run_hygiene(repo)
+                blob = completed.stdout + completed.stderr
+                self.assertNotEqual(completed.returncode, 0, blob)
+                self.assertIn("hygiene check FAILED", completed.stdout)
+                self.assertIn(needle, completed.stdout)
+                self.assertNotIn("WARNING claim allow-list", completed.stdout)
+
+    def test_cli_strict_changelog_real_tree_has_no_claim_warnings(self) -> None:
+        env = os.environ.copy()
+        env.pop("HYGIENE_STRICT_CHANGELOG", None)
+        env.pop("IPS_EXTRA_PATTERNS_FILE", None)
+        completed = subprocess.run(
+            [sys.executable, "scripts/check-hygiene.py", "--strict-changelog"],
+            cwd=ROOT,
+            env=env,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        blob = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 0, blob)
+        self.assertNotIn("WARNING claim allow-list", completed.stdout)
+        self.assertNotIn("claim allow-list warnings:", completed.stdout)
+        self.assertIn("hygiene check OK:", completed.stdout)
+
 
 def _host_read_tree(root: Path) -> None:
     (root / "docs" / "host-reads" / "archive").mkdir(parents=True)
