@@ -184,17 +184,31 @@ class ChangelogReadRuleTest(unittest.TestCase):
         path = ROOT / ROLLING
         self.assertTrue(path.is_file())
         self.assertNotIn(path.parts[-3], HYGIENE.PACKS)
+        archive = ROOT / "docs" / "host-reads" / "archive"
+        archive_files = sorted(archive.glob("*.md"))
+        self.assertTrue(archive_files)
         for pack in HYGIENE.PACKS:
             names = BUILD.pack_members(ROOT / pack)
             self.assertNotIn("ROLLING.md", names)
             self.assertFalse(any(name.endswith("ROLLING.md") for name in names))
+            self.assertFalse(any("host-reads/archive/" in name for name in names))
+            for archived in archive_files:
+                self.assertNotIn(archived.name, names)
         plan = SYNC.build_plan(ROOT)
         self.assertNotIn(ROLLING, plan.writes)
         self.assertNotIn(ROLLING, plan.deletes)
+        for archived in archive_files:
+            rel = archived.relative_to(ROOT).as_posix()
+            self.assertNotIn(rel, plan.writes)
+            self.assertNotIn(rel, plan.deletes)
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         contributing = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
         self.assertIn(f"`{ROLLING}`", changelog)
         self.assertIn(f"`{ROLLING}`", contributing)
+        self.assertIn("40960", changelog)
+        self.assertIn("40960", contributing)
+        self.assertIn("docs/host-reads/archive/", changelog)
+        self.assertIn("docs/host-reads/archive/", contributing)
 
 
 if __name__ == "__main__":

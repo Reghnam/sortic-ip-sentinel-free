@@ -10,6 +10,8 @@ A content-only CLI or ecosystem observation tip must not bump the edition. Do no
 
 A content-only daily host read goes in `docs/host-reads/ROLLING.md`. That file stays outside every shipped pack and zip. Do not stack another same-edition daily read under the current heading. The current edition may keep the single latest read block already recorded here.
 
+Keep `docs/host-reads/ROLLING.md` at or under 40960 bytes. When a new read would pass that cap, rotate older dated entries verbatim into `docs/host-reads/archive/YYYY-MM.md`. Archive files stay outside every shipped pack and zip.
+
 The top edition heading is the current edition. A later commit may edit that tip. Do not rewrite git history to change an older heading.
 
 Content notes and changelog notes go through a pull request. Squash-merge only. Do not push them directly to main.

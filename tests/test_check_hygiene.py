@@ -496,3 +496,103 @@ class HygieneCliBehaviourTests(unittest.TestCase):
         source = Path(__file__).read_text(encoding="utf-8")
         self.assertNotIn(token, source)
         self.assertNotIn(shape, source)
+
+
+def _host_read_tree(root: Path) -> None:
+    (root / "docs" / "host-reads" / "archive").mkdir(parents=True)
+    (root / "docs" / "host-reads.md").write_text("Public host reads.\n", encoding="utf-8")
+    (root / "docs" / "host-reads" / "ROLLING.md").write_text(
+        "Latest is still 0.178.0.\n", encoding="utf-8"
+    )
+    (root / "docs" / "host-reads" / "archive" / "2026-11.md").write_text(
+        "GitHub Latest is 0.172.0.\n", encoding="utf-8"
+    )
+
+
+class HostReadHygieneTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        _host_read_tree(self.root)
+
+    def test_operator_vectors_fail_with_file_line_and_phrase(self) -> None:
+        samples = {
+            "sidecar": "A sidecar check is not a merge.",
+            "watchdog": "A watchdog red is recorded.",
+            "landed ticks": "Those landed ticks stay internal.",
+            "landed tick": "One landed tick stays internal.",
+            "chat export": "Do not invent a chat export.",
+            "chat exports": "Two chat exports stay internal.",
+            "queue depth": "Do not copy a queue depth.",
+            "low queue": "A low queue is not silence.",
+            "writer went silent": "The writer went silent.",
+            "writer is still silent": "The writer is still silent.",
+            "stall flag": "The earlier stall flag stays.",
+            "stall note": "A closed stall note is not a merge.",
+            "not a stall": "A red check is not a stall.",
+            "refill": "An unlocked successor is not a refill.",
+            "credit wall": "A credit wall is not a transcript.",
+            "live-loop": "Do not rewrite the live-loop rule.",
+            "loop is alive": "The loop is alive.",
+            "truncated automation digest": "A truncated automation digest is not a transcript.",
+            "token-refresh timeout": "A token-refresh timeout is not a transcript.",
+        }
+        path = self.root / "docs" / "host-reads" / "ROLLING.md"
+        for phrase, sentence in samples.items():
+            with self.subTest(phrase=phrase):
+                path.write_text(sentence + "\n", encoding="utf-8")
+                findings = HYGIENE.host_read_ops_findings(self.root)
+                self.assertTrue(findings, phrase)
+                self.assertTrue(
+                    any(
+                        item.startswith("docs/host-reads/ROLLING.md:1: host-read operator phrase:")
+                        and phrase in item.lower()
+                        for item in findings
+                    ),
+                    findings,
+                )
+
+    def test_archive_and_host_reads_md_are_scanned(self) -> None:
+        (self.root / "docs" / "host-reads.md").write_text(
+            "Watchdog state stays out.\n", encoding="utf-8"
+        )
+        (self.root / "docs" / "host-reads" / "archive" / "2026-12.md").write_text(
+            "plain\nA sidecar note.\n", encoding="utf-8"
+        )
+        findings = HYGIENE.host_read_ops_findings(self.root)
+        self.assertTrue(any(item.startswith("docs/host-reads.md:1:") for item in findings))
+        self.assertTrue(
+            any(item.startswith("docs/host-reads/archive/2026-12.md:2:") for item in findings)
+        )
+
+    def test_ordinary_public_prose_has_zero_false_positives(self) -> None:
+        prose = "\n".join(
+            (
+                "Install notes stay in the README.",
+                "A protected lane check is hygiene, not a product.",
+                "Backup is not publish; project export is owner-desk.",
+                "Latest is still 0.178.0 dated 15 Dec.",
+                "This curl of the public changelog returned 403.",
+                "A truncated digest is not a transcript.",
+                "Marketplace stays Hold. Evals stay 281.",
+            )
+        )
+        (self.root / "docs" / "host-reads.md").write_text(prose + "\n", encoding="utf-8")
+        (self.root / "docs" / "host-reads" / "ROLLING.md").write_text(prose + "\n", encoding="utf-8")
+        (self.root / "docs" / "host-reads" / "archive" / "2026-11.md").write_text(
+            prose + "\n", encoding="utf-8"
+        )
+        self.assertEqual(HYGIENE.host_read_ops_findings(self.root), [])
+
+    def test_rolling_byte_cap_allows_40960_and_rejects_one_more(self) -> None:
+        path = self.root / "docs" / "host-reads" / "ROLLING.md"
+        path.write_bytes(b"a" * HYGIENE.ROLLING_BYTE_CAP)
+        self.assertEqual(path.stat().st_size, 40960)
+        self.assertEqual(HYGIENE.rolling_byte_cap_findings(self.root), [])
+        path.write_bytes(b"a" * (HYGIENE.ROLLING_BYTE_CAP + 1))
+        findings = HYGIENE.rolling_byte_cap_findings(self.root)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("40961 bytes", findings[0])
+        self.assertIn("cap 40960", findings[0])
+
