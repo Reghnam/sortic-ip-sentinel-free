@@ -317,6 +317,11 @@ class ClaimRuleTests(unittest.TestCase):
             ("We guarantee results", "guaranteed"),
             ("Adds a hosting claim or a guarantee", "guaranteed"),
             ("Does not add a hosting claim, but we offer a guarantee", "guaranteed"),
+            ("We do not add fees, and results are guaranteed.", "guaranteed"),
+            ("We do not add fees or delays and we guarantee a patent.", "guaranteed"),
+            ("Guaranteed: no risk of rejection.", "guaranteed"),
+            ("Guarantees: no risk of rejection.", "guaranteed"),
+            ("Guarantees: zero chance of rejection.", "guaranteed"),
             ("Sources verified for all claims", "verified-claim"),
             ('"sources verified"', "verified-claim"),
             ("sources verified → rewrite", "verified-claim"),
@@ -345,6 +350,17 @@ class ClaimRuleTests(unittest.TestCase):
                 table_headers=["Do", "Do not"],
             ),
         )
+        self.assertIn(
+            "verified-claim",
+            claim_rules.uncleared_rule_ids(
+                "| 1 | Sources verified. |",
+                table_headers=["Step", "How we avoid delays"],
+            ),
+        )
+        self.assertFalse(claim_rules.avoid_column_header("How we avoid delays"))
+        self.assertFalse(claim_rules.avoid_column_header("Avoid delays"))
+        self.assertTrue(claim_rules.avoid_column_header("Do not"))
+        self.assertTrue(claim_rules.avoid_column_header("Avoid"))
 
     def test_markdown_table_scan_resets_and_keeps_say_column(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -366,6 +382,10 @@ class ClaimRuleTests(unittest.TestCase):
                         "| Sources verified. | Bad wording. |",
                         "",
                         "Sources verified for all claims.",
+                        "",
+                        "| Step | How we avoid delays |",
+                        "|------|---------------------|",
+                        "| 1 | Sources verified. |",
                     )
                 )
                 + "\n",
@@ -375,6 +395,7 @@ class ClaimRuleTests(unittest.TestCase):
         blob = "\n".join(scan.errors)
         self.assertIn("claim rule verified-claim in references/note.md:7", blob)
         self.assertIn("claim rule verified-claim in references/note.md:9", blob)
+        self.assertIn("claim rule verified-claim in references/note.md:13", blob)
         self.assertNotIn("references/note.md:3", blob)
         self.assertEqual(scan.allow_count, 0)
 

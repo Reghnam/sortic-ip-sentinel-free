@@ -422,17 +422,37 @@ def locally_negated(norm: str, start: int) -> bool:
     return _CUE.search(clause) is not None
 
 
-# Post-match colon negation: Guarantees: none / zero / no. Other values stay hits.
-_POST_COLON_NONE = re.compile(r"(?i)^\s*:\s*(?:none|zero|no)\b")
+# Post-match colon negation: only plural Guarantees: none / zero / no, then a clause end.
+_POST_COLON_NONE = re.compile(
+    r"(?i)^\s*:\s*[*_`]*\s*(?:none|zero|no)(?:\s*(?:$|[·•.,;|()\[\]]))"
+)
 # Leading list negation. A positive "adds ... or a guarantee" does not match.
 _LIST_NEGATION = re.compile(r"(?i)\b(?:does not add|do not add|never adds)\b")
-_LIST_BREAK = re.compile(r"(?i)\b(?:but|however|yet|although|though)\b")
+_LIST_BREAK = re.compile(
+    r"(?i)(?:[.;:]|\band\b"
+    r"|\b(?:is|are|was|were|be|been|being|will|shall|can|could|should|would|must|may|might|has|have|had)\b"
+    r"|\b(?:we|you|they|it|results?|patents?|claims?)\s+(?:are|is|will|guarantee)\b"
+    r"|\b(?:but|however|yet|although|though)\b)"
+)
+_NOUN_GUARANTEE = re.compile(r"(?i)^guarantees?$")
+_GUARANTEE_DETERMINER = re.compile(r"(?i)\b(?:a|an|any|the)\s+$")
+_GUARANTEES_LIST_ITEM = re.compile(r"(?i)(?:,|\bor)\s+$")
 _QUOTED_SOURCES_VERIFIED = re.compile(r'(?i)"sources verified"')
 _REWRITE_DIRECTIVE = re.compile(r"(?:→|->)\s*rewrite\b", re.IGNORECASE)
 _TABLE_SEP_CELL = re.compile(r"^:?-{3,}:?$")
-_AVOID_HEADER = re.compile(
-    r"(?i)^(?:do not(?: say)?|don't(?: say)?|never(?: say)?|avoid)\b"
-    r"|\b(?:do not say|don't say|never say|avoid)\b"
+# Exact headers only. "Do not" is the shipped contrast-table label.
+_AVOID_HEADERS = frozenset(
+    {
+        "do not say",
+        "don't say",
+        "never say",
+        "avoid",
+        "avoid saying",
+        "wording to avoid",
+        "avoid wording",
+        "do not",
+        "don't",
+    }
 )
 
 
@@ -442,9 +462,11 @@ def reopen_hedged(norm: str) -> bool:
     return _HEDGE_MAY.search(norm) is not None
 
 
-def post_colon_none(rule_id: str, norm: str, end: int) -> bool:
-    """True when a guaranteed match is immediately set to none, zero, or no."""
+def post_colon_none(rule_id: str, norm: str, start: int, end: int) -> bool:
+    """True when plural guarantees is set to none, zero, or no and the clause ends."""
     if rule_id != "guaranteed":
+        return False
+    if norm[start:end].lower() != "guarantees":
         return False
     return _POST_COLON_NONE.match(norm[end:]) is not None
 
@@ -459,9 +481,18 @@ def _sentence_span(norm: str, start: int) -> tuple[int, int]:
     return left, len(norm)
 
 
-def list_negation_clears(rule_id: str, norm: str, start: int) -> bool:
-    """True when a guaranteed match sits in a negated comma-separated list."""
+def list_negation_clears(rule_id: str, norm: str, start: int, end: int) -> bool:
+    """True when a noun guarantee sits in a negated comma-separated list."""
     if rule_id != "guaranteed":
+        return False
+    matched = norm[start:end]
+    if _NOUN_GUARANTEE.fullmatch(matched) is None:
+        return False
+    prefix = norm[:start]
+    if matched.lower() == "guarantee":
+        if _GUARANTEE_DETERMINER.search(prefix) is None:
+            return False
+    elif _GUARANTEES_LIST_ITEM.search(prefix) is None:
         return False
     left, right = _sentence_span(norm, start)
     sentence = norm[left:right]
@@ -516,8 +547,9 @@ def table_separator_row(cells: list[str]) -> bool:
 
 
 def avoid_column_header(header: str) -> bool:
-    text = normalize_line(header).strip().lower().strip(" :")
-    return _AVOID_HEADER.search(text) is not None
+    text = normalize_line(header).strip().lower()
+    text = text.strip(" \t:;,.!?·•|()[]\"'")
+    return text in _AVOID_HEADERS
 
 
 def match_column_index(norm: str, start: int) -> int | None:
@@ -563,8 +595,8 @@ def classify_line(
                 and (
                     marker_clears(norm, match.start(), prev_raw)
                     or locally_negated(norm, match.start())
-                    or post_colon_none(rule.id, norm, match.end())
-                    or list_negation_clears(rule.id, norm, match.start())
+                    or post_colon_none(rule.id, norm, match.start(), match.end())
+                    or list_negation_clears(rule.id, norm, match.start(), match.end())
                     or quoted_rewrite_clears(
                         rule.id, raw, norm, match.start(), match.end()
                     )
