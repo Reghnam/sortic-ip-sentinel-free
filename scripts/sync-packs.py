@@ -29,6 +29,8 @@ VER = r"\d+\.\d+\.\d+-free"
 STAMP_EXT = {".md", ".txt", ".json", ".yml", ".yaml"}
 SKIP_NAMES = {"CHANGELOG.md", "LICENSE.md"}
 CLAUDE_PACK = "claude-skill"
+CHATGPT_PACK = "chatgpt-skill"
+ALLOWED_CHATGPT_KEYS = frozenset({"name", "description", "license", "metadata"})
 # Files that stay in the Claude pack. Sync deletes a same-named file in any other pack.
 CLAUDE_ONLY_NAMES = frozenset({"SETUP.md"})
 
@@ -231,6 +233,36 @@ def split_skill(text: str) -> tuple[str, str]:
     return front, body
 
 
+def chatgpt_frontmatter_keys(text: str) -> list[str]:
+    """Top-level frontmatter keys, parsed line by line. Nested fields stay out."""
+    front, _body = split_skill(text)
+    keys: list[str] = []
+    for line in front.splitlines():
+        if not line or line == "---" or line.startswith(" ") or ":" not in line:
+            continue
+        keys.append(line.split(":", 1)[0])
+    return keys
+
+
+def validate_chatgpt_frontmatter(text: str) -> None:
+    """Fail closed when the ChatGPT pack drifts from the OpenAI key set."""
+    keys = chatgpt_frontmatter_keys(text)
+    keyset = set(keys)
+    if keyset == ALLOWED_CHATGPT_KEYS:
+        return
+    extra = sorted(keyset - ALLOWED_CHATGPT_KEYS)
+    missing = sorted(ALLOWED_CHATGPT_KEYS - keyset)
+    detail = (
+        "chatgpt-skill/SKILL.md frontmatter keys "
+        f"{sorted(keyset)} != name+description+license+metadata"
+    )
+    if extra:
+        detail += f"; extra {extra}"
+    if missing:
+        detail += f"; missing {missing}"
+    raise SystemExit(detail)
+
+
 def description_block(text: str, label: str) -> str:
     match = DESC_RE.search(text)
     if not match:
@@ -351,6 +383,8 @@ def build_plan(root: Path) -> Plan:
             raise SystemExit(f"{skill_rel} is missing")
         original = skill_path.read_bytes()
         skill_text = original.decode("utf-8")
+        if pack == CHATGPT_PACK:
+            validate_chatgpt_frontmatter(skill_text)
         skill_text = split_skill(skill_text)[0] + root_body
         skill_text = replace_description(skill_text, root_desc, skill_rel)
         skill_text = stamp_text(skill_text, from_ver, target)

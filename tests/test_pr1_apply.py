@@ -101,6 +101,7 @@ ALLOWED_TEST_DIFFS = {
     "tests/test_sync_packs.py",
     "tests/test_build_packs.py",
     "tests/test_claude_paths.py",
+    "tests/test_chatgpt_frontmatter.py",
 }
 RUN_STATE_UNIQUE = 82
 RUN_STATE_SORTED_SHA = "5ee4acdf389e34a929a172ea3fb848a802095e08b30e6e0dc86b32d48372d8ba"

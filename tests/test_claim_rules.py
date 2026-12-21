@@ -57,7 +57,18 @@ def _sync_fixture(root: Path) -> None:
     )
     _write_sync_fixture(root / "SKILL.md", skill)
     _write_sync_fixture(root / "references" / "note.md", "reference fixture\n")
-    _write_sync_fixture(root / "chatgpt-skill" / "SKILL.md", skill)
+    chatgpt_skill = (
+        "---\n"
+        "name: demo\n"
+        "description: >\n"
+        "  generic fixture\n"
+        "license: fixture\n"
+        "metadata:\n"
+        '  version: "0.0.0-free"\n'
+        "---\n"
+        "fixture body\n"
+    )
+    _write_sync_fixture(root / "chatgpt-skill" / "SKILL.md", chatgpt_skill)
 
 
 # One passing line and one failing line for every rule id.

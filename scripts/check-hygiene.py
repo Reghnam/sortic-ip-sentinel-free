@@ -24,6 +24,8 @@ VERSION = "0.5.83-free"
 EXPECTED_EVAL_COUNT = 281
 PACKS = ("chatgpt-skill", "claude-skill", "claude-code-skill", "grok-skill", "cursor-skill")
 ALLOWED_CLAUDE_KEYS = {"name", "description"}
+ALLOWED_CHATGPT_KEYS = {"name", "description", "license", "metadata"}
+CHATGPT_PACK = "chatgpt-skill"
 CLAUDE_AI_PACK = "claude-skill"
 CLAUDE_CODE_PACK = "claude-code-skill"
 CLAUDE_AI_DESC_CAP = 1024
@@ -260,6 +262,37 @@ def description_text(skill: Path) -> str:
         if "missing folded description" in message:
             raise SystemExit(f"{skill}: missing folded description")
         raise
+
+
+def chatgpt_frontmatter_errors(skill: Path) -> list[str]:
+    """Reject ChatGPT pack keys outside name, description, license, and metadata.
+
+    Parsing is line-by-line. Nested metadata fields stay indented and are not
+    top-level keys. A missing file, unreadable frontmatter, an extra key, or a
+    missing required key is an error.
+    """
+    errors: list[str] = []
+    if not skill.is_file():
+        errors.append("chatgpt-skill/SKILL.md is missing")
+        return errors
+    try:
+        keys = frontmatter_keys(skill)
+    except SystemExit as exc:
+        errors.append(str(exc))
+        return errors
+    keyset = set(keys)
+    extra = keyset - ALLOWED_CHATGPT_KEYS
+    if extra:
+        errors.append(f"chatgpt-skill frontmatter extra keys: {sorted(extra)}")
+    missing = ALLOWED_CHATGPT_KEYS - keyset
+    if missing:
+        errors.append(f"chatgpt-skill frontmatter missing keys: {sorted(missing)}")
+    if keyset != ALLOWED_CHATGPT_KEYS:
+        errors.append(
+            "chatgpt-skill frontmatter keys "
+            f"{sorted(keyset)} != name+description+license+metadata"
+        )
+    return errors
 
 
 def claude_ai_frontmatter_errors(skill: Path) -> list[str]:
@@ -851,6 +884,7 @@ def _hygiene(args: argparse.Namespace) -> int:
         if message not in errors:
             errors.append(message)
     errors.extend(claude_code_frontmatter_errors(ROOT / CLAUDE_CODE_PACK / "SKILL.md"))
+    errors.extend(chatgpt_frontmatter_errors(ROOT / CHATGPT_PACK / "SKILL.md"))
     code_license = ROOT / CLAUDE_CODE_PACK / "LICENSE.md"
     root_license = ROOT / "LICENSE.md"
     if not code_license.is_file():

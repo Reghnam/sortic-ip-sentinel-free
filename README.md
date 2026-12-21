@@ -48,6 +48,15 @@ ChatGPT Skills needs a ChatGPT Business, Enterprise or Edu plan.
 | **Grok Bot share pack** | [`grok-bot-share/`](grok-bot-share/) | Profile/skills/routines config only. **Do not publish live.** Never on the skill zip. |
 | **Any agentskills.io host** | repo root | Root `SKILL.md` + `references/` |
 
+**Codex CLI 0.176.0+.** Invoke explicitly with `$sortic-ip-sentinel-free` or `/skills`. Starting in Codex CLI 0.176.0+, the default initial skill list omits skill descriptions (only names and locations are shown), which breaks implicit description-based discovery unless the user invokes explicitly or enables descriptions. Optional `[features]` setting in `~/.codex/config.toml`:
+
+```toml
+[features]
+omit_skill_descriptions = false
+```
+
+Restart Codex CLI after that change.
+
 Root `SKILL.md` is the canonical behaviour file (rich frontmatter). Platform folders tune **frontmatter and install only**. Hygiene behaviour is the same.
 
 Custom GPT fallback: [`openai-gpt-package/`](openai-gpt-package/).
