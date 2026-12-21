@@ -2,11 +2,6 @@
 name: sortic-ip-sentinel-free
 description: >
   Flags IP-sensitive moments before unreleased work leaves the builder's hands and offers free hygiene: a show/hold map, demo rules, a contribution log and a trade-secret checklist. Use when the user is about to show, share, send, publish or open up their own work: prepping an investor demo, pitch deck, screen-sharing a repo, recording a Loom or demo video, sending a deck or pre-read to an investor or partner, pushing a repo to public GitHub, making a preview or deploy public, open-sourcing code, writing a launch post, tweet, LinkedIn post or release notes, submitting a paper, abstract or conference talk, or going live on a stream. Also use when the user mentions a patent, trade secret, NDA, prior art or inventorship, or asks how to protect an idea, model, prompt, dataset or algorithm. One short tip unless asked for more. Stays quiet for routine coding, debugging, CI, config, telemetry, privacy settings or questions, edits to this skill and private internal work. Free; not legal advice.
-when-to-use: >
-  Triggers: "protect the IP","how to protect","patent","trade secret","NDA","prior art","inventorship","investor demo","fundraising deck","before we demo","livestream","screen-share","conference talk","open-sourcing","going live","Grok Bot","headless hygiene package","sortic-ip-sentinel-free","run IP-sensitive moment","public repo","investor deck","public preview","demo recording","partner share","public GitHub","send the deck","deploy the demo","make the preview public","screen recording","partner email". no exposure.
-user-invocable: true
-disable-model-invocation: false
-argument-hint: run IP-sensitive moment | show/hold | hygiene JSON
 metadata:
   short-description: "SorticAI Free IP Sentinel v0.5.83-free"
   version: "0.5.83-free"
@@ -16,7 +11,6 @@ metadata:
   category: "ip-hygiene"
   tags: ["ip", "patent", "trade-secret", "hygiene", "demo-safety", "inventorship", "free", "headless"]
 license: "See LICENSE.md (free use with attribution and disclaimers)"
-compatibility: "Claude Code (~/.claude/skills/), Codex (~/.agents/skills or ~/.codex/skills), ChatGPT Skills, Grok (~/.grok/skills/ or .grok/skills/), Grok Bot, Cursor (~/.cursor/skills/ or .cursor/skills/), agentskills.io. No external services required for core."
 ---
 
 # SorticAI IP Sentinel — Free Edition (v0.5.83-free)

@@ -100,6 +100,22 @@ def _plain_skill(name: str = "demo") -> str:
     return f"---\nname: {name}\n---\nfixture body\n"
 
 
+def _chatgpt_skill(version: str, body: str) -> str:
+    return (
+        "---\n"
+        "name: demo\n"
+        "description: >\n"
+        "  fixture line\n"
+        "license: fixture\n"
+        "metadata:\n"
+        f'  version: "{version}"\n'
+        "---\n"
+        f"# Demo Free Edition (v{version})\n"
+        "\n"
+        f"{body}"
+    )
+
+
 def _tree_files(directory: Path) -> dict[str, bytes]:
     found: dict[str, bytes] = {}
     for path in directory.rglob("*"):
@@ -117,7 +133,7 @@ def _sync_tree(root: Path) -> None:
     _write(root / "SKILL.md", _skill("0.0.1-free", "Body from root.\n"))
     _write(root / "references" / "note.md", "hello root\n")
     _write(root / "references" / "fresh.md", "fresh root\n")
-    _write(root / "chatgpt-skill" / "SKILL.md", _skill("0.0.1-free", "old body\n"))
+    _write(root / "chatgpt-skill" / "SKILL.md", _chatgpt_skill("0.0.1-free", "old body\n"))
     _write(root / "chatgpt-skill" / "references" / "note.md", "old note\n")
     _write(root / "chatgpt-skill" / "references" / "extra.md", "drop me\n")
     _write(root / "openai-gpt-package" / "knowledge" / "note.md", "old knowledge\n")

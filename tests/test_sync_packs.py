@@ -69,8 +69,9 @@ def _fixture(tmp: Path) -> None:
         "name: demo\n"
         "description: >\n"
         "  old line\n"
-        'version: "0.5.47-free"\n'
-        "extra: keep\n"
+        "license: fixture\n"
+        "metadata:\n"
+        '  version: "0.5.47-free"\n'
         "---\n"
         "old body\n",
     )
@@ -104,7 +105,7 @@ class SyncPackTests(unittest.TestCase):
             skill = (root / "chatgpt-skill" / "SKILL.md").read_text(encoding="utf-8")
             self.assertIn("Body from root.", skill)
             self.assertIn("alpha line", skill)
-            self.assertIn("extra: keep", skill)
+            self.assertIn("license: fixture", skill)
             self.assertIn('version: "0.5.48-free"', skill)
             self.assertIn("Free Edition (v0.5.48-free)", skill)
             self.assertIn("v0.5.25-free is stale", skill)

@@ -15,6 +15,17 @@ Also scanned: project `.agents/skills/`, `~/.codex/skills/`, `/etc/codex/skills`
 
 Invoke: `$sortic-ip-sentinel-free` or `/skills`. Implicit match uses the description (front-loaded triggers, 1024 chars). Headless `-p`: unnamed L3 **default-delivers 1 (show/hold) + 8 (JSON)**; or add "Output numbered options and hygiene package JSON."
 
+Starting in **Codex CLI 0.176.0+**, the default initial skill list omits skill descriptions (only names and locations are shown), which breaks implicit description-based discovery unless the user invokes explicitly (`$sortic-ip-sentinel-free` or `/skills`) or enables descriptions.
+
+Optional `[features]` setting in `~/.codex/config.toml`:
+
+```toml
+[features]
+omit_skill_descriptions = false
+```
+
+Restart Codex CLI after that change.
+
 **ChatGPT Skills (Business / Enterprise / Edu)**
 Zip **this folder** so `SKILL.md` is at the zip root. Skills tab → upload. Invoke with `@`.
 
