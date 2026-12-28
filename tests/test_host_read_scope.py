@@ -15,6 +15,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 WORKFLOW = ROOT / ".github" / "workflows" / "host-read-scope.yml"
 SCRIPT = SCRIPTS / "check-host-read-scope.py"
+_ARCHIVE_EXISTING = "docs/host-reads/archive/2026-11.md"
+_ARCHIVE_NEW = "docs/host-reads/archive/2026-12.md"
+_GITLINK_SHA = "0123456789abcdef0123456789abcdef01234567"
+_RAW_SHA_A = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+_RAW_SHA_B = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 
 
 def _load():
@@ -46,6 +51,8 @@ def _init_repo(root: Path) -> None:
     _git(root, "init", "-q", "-b", "main")
     _git(root, "config", "user.email", "scope@localhost")
     _git(root, "config", "user.name", "scope")
+    _git(root, "config", "core.filemode", "true")
+    _git(root, "config", "commit.gpgsign", "false")
     (root / "README.md").write_text("base\n", encoding="utf-8")
     docs = root / "docs" / "host-reads" / "archive"
     docs.mkdir(parents=True)
@@ -60,6 +67,61 @@ def _commit_all(root: Path, message: str) -> str:
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", message)
     return _git(root, "rev-parse", "HEAD")
+
+
+def _commit_index(root: Path, message: str) -> str:
+    _git(root, "commit", "-q", "-m", message)
+    return _git(root, "rev-parse", "HEAD")
+
+
+def _remove_worktree_path(path: Path) -> None:
+    if path.is_symlink() or path.is_file():
+        path.unlink()
+    elif path.is_dir():
+        path.rmdir()
+
+
+def _stage_gitlink(root: Path, rel: str) -> None:
+    _remove_worktree_path(root / rel)
+    _git(
+        root,
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        f"160000,{_GITLINK_SHA},{rel}",
+    )
+
+
+def _write_regular(root: Path, rel: str, text: str = "regular\n") -> None:
+    path = root / rel
+    _remove_worktree_path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    path.chmod(0o644)
+
+
+def _write_executable(root: Path, rel: str, text: str = "executable\n") -> None:
+    path = root / rel
+    _remove_worktree_path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    path.chmod(0o755)
+
+
+def _write_symlink(root: Path, rel: str, target: str = "ROLLING.md") -> None:
+    path = root / rel
+    _remove_worktree_path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.symlink_to(target)
+
+
+def _raw_record(old_mode: str, new_mode: str, path: str, status: str = "M") -> bytes:
+    return (
+        f":{old_mode} {new_mode} {_RAW_SHA_A} {_RAW_SHA_B} {status}".encode("utf-8")
+        + b"\0"
+        + path.encode("utf-8")
+        + b"\0"
+    )
 
 
 def _run_cli(root: Path, head_ref: str, base: str, head: str) -> subprocess.CompletedProcess[str]:
@@ -221,6 +283,90 @@ class HostReadScopeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             SCOPE.parse_name_status(b"R100\0docs/host-reads.md\0")
 
+    def test_parse_raw_modes_allowlisted_regular_file_passes(self) -> None:
+        records = SCOPE.parse_raw_modes(
+            _raw_record("100644", "100644", "docs/host-reads.md")
+        )
+        self.assertEqual(records, [("100644", "100644", ("docs/host-reads.md",))])
+        added = SCOPE.parse_raw_modes(
+            _raw_record("000000", "100644", "docs/host-reads/archive/2026-12.md", "A")
+        )
+        self.assertEqual(
+            added, [("000000", "100644", ("docs/host-reads/archive/2026-12.md",))]
+        )
+        deleted = SCOPE.parse_raw_modes(
+            _raw_record("100644", "000000", "docs/host-reads/ROLLING.md", "D")
+        )
+        self.assertEqual(
+            deleted, [("100644", "000000", ("docs/host-reads/ROLLING.md",))]
+        )
+
+    def test_parse_raw_modes_rejects_malformed_and_disallowed_modes(self) -> None:
+        path = "docs/host-reads.md"
+        with self.assertRaises(ValueError) as malformed:
+            SCOPE.parse_raw_modes(_raw_record("10064", "100644", path))
+        self.assertIn("malformed", str(malformed.exception))
+        self.assertIn(path, str(malformed.exception))
+        with self.assertRaises(ValueError) as gitlink:
+            SCOPE.parse_raw_modes(_raw_record("100644", "160000", path, "T"))
+        self.assertIn("160000", str(gitlink.exception))
+        self.assertIn(path, str(gitlink.exception))
+        with self.assertRaises(ValueError) as executable:
+            SCOPE.parse_raw_modes(_raw_record("100644", "100755", path))
+        self.assertIn("100755", str(executable.exception))
+        self.assertIn(path, str(executable.exception))
+        with self.assertRaises(ValueError) as symlink:
+            SCOPE.parse_raw_modes(_raw_record("000000", "120000", path, "A"))
+        self.assertIn("symlink", str(symlink.exception))
+        self.assertIn("120000", str(symlink.exception))
+        self.assertIn(path, str(symlink.exception))
+        with self.assertRaises(ValueError) as old_gitlink:
+            SCOPE.parse_raw_modes(_raw_record("160000", "000000", path, "D"))
+        self.assertIn("160000", str(old_gitlink.exception))
+        self.assertIn(path, str(old_gitlink.exception))
+
+    def test_regular_file_add_modify_delete_pass(self) -> None:
+        cases = (
+            ("docs/host-reads.md", "add"),
+            ("docs/host-reads/ROLLING.md", "add"),
+            (_ARCHIVE_NEW, "add"),
+            ("docs/host-reads.md", "modify"),
+            ("docs/host-reads/ROLLING.md", "modify"),
+            (_ARCHIVE_EXISTING, "modify"),
+            ("docs/host-reads.md", "delete"),
+            ("docs/host-reads/ROLLING.md", "delete"),
+            (_ARCHIVE_EXISTING, "delete"),
+        )
+        for path, action in cases:
+            with self.subTest(path=path, action=action):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    _init_repo(root)
+                    if action == "add" and path != _ARCHIVE_NEW:
+                        _remove_worktree_path(root / path)
+                        base = _commit_all(root, f"remove {path}")
+                    else:
+                        base = _git(root, "rev-parse", "HEAD")
+                    if action == "add":
+                        _write_regular(root, path, f"{action} {path}\n")
+                    elif action == "modify":
+                        (root / path).write_text(f"{action} {path}\n", encoding="utf-8")
+                    else:
+                        _remove_worktree_path(root / path)
+                    head = _commit_all(root, f"{action} {path}")
+                    self._assert_scope_passes(root, base, head)
+
+    def test_gitlink_mode_fails_closed(self) -> None:
+        self._assert_mode_transitions_fail("160000", self._gitlink_transition)
+
+    def test_executable_mode_fails_closed(self) -> None:
+        self._assert_mode_transitions_fail("100755", self._executable_transition)
+
+    def test_symlink_mode_fails_closed(self) -> None:
+        self._assert_mode_transitions_fail(
+            "120000", self._symlink_transition, needle="symlink"
+        )
+
     def test_non_host_read_branch_exits_zero(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -245,6 +391,171 @@ class HostReadScopeTests(unittest.TestCase):
         self.assertFalse(SCOPE.is_host_read_ref("cursor/host-reads"))
         self.assertFalse(SCOPE.is_host_read_ref("cursor/p0-1-host-read-gate-rolling-cap"))
         self.assertFalse(SCOPE.is_host_read_ref(""))
+
+    def _assert_scope_passes(self, root: Path, base: str, head: str) -> None:
+        errors = SCOPE.scope_errors(
+            root,
+            head_ref="cursor/host-read-regular",
+            base_sha=base,
+            head_sha=head,
+        )
+        self.assertEqual(errors, [])
+        result = _run_cli(root, "cursor/host-read-regular", base, head)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("host-read scope check OK", result.stdout)
+
+    def _assert_scope_fails(
+        self,
+        root: Path,
+        base: str,
+        head: str,
+        *,
+        path: str,
+        mode: str,
+        needle: str | None = None,
+    ) -> None:
+        errors = SCOPE.scope_errors(
+            root,
+            head_ref="cursor/host-read-mode",
+            base_sha=base,
+            head_sha=head,
+        )
+        self.assertTrue(errors, errors)
+        joined = "\n".join(errors)
+        self.assertIn(path, joined)
+        self.assertIn(mode, joined)
+        if needle is not None:
+            self.assertTrue(any(needle in item for item in errors), errors)
+        result = _run_cli(root, "cursor/host-read-mode", base, head)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("host-read scope check FAILED", result.stdout)
+        self.assertIn(path, result.stdout)
+        self.assertIn(mode, result.stdout)
+
+    def _assert_mode_transitions_fail(self, mode: str, transition, needle: str | None = None) -> None:
+        existing_paths = (
+            "docs/host-reads.md",
+            "docs/host-reads/ROLLING.md",
+            _ARCHIVE_EXISTING,
+        )
+        cases: list[tuple[str, str, bool]] = []
+        for path in existing_paths:
+            cases.append((path, "000000", True))
+            cases.append((path, "100644", True))
+            cases.append((path, "000000", False))
+            cases.append((path, "100644", False))
+        cases.append((_ARCHIVE_NEW, "000000", True))
+        cases.append((_ARCHIVE_NEW, "000000", False))
+        cases.append((_ARCHIVE_NEW, "100644", False))
+        for path, other_mode, new_side in cases:
+            side = "new" if new_side else "old"
+            with self.subTest(path=path, side=side, other=other_mode, mode=mode):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    _init_repo(root)
+                    base, head = transition(
+                        root, path, other_mode, mode, new_side=new_side
+                    )
+                    self._assert_scope_fails(
+                        root, base, head, path=path, mode=mode, needle=needle
+                    )
+
+    def _gitlink_transition(
+        self,
+        root: Path,
+        path: str,
+        other_mode: str,
+        _mode: str,
+        *,
+        new_side: bool,
+    ) -> tuple[str, str]:
+        if new_side:
+            if other_mode == "000000":
+                if (root / path).exists() or (root / path).is_symlink():
+                    _remove_worktree_path(root / path)
+                    base = _commit_all(root, f"clear {path}")
+                else:
+                    base = _git(root, "rev-parse", "HEAD")
+            else:
+                base = _git(root, "rev-parse", "HEAD")
+            _stage_gitlink(root, path)
+            return base, _commit_index(root, f"gitlink {path}")
+        if other_mode == "000000" and not (root / path).exists():
+            _write_regular(root, path)
+            _commit_all(root, f"seed {path}")
+        _stage_gitlink(root, path)
+        base = _commit_index(root, f"gitlink base {path}")
+        if other_mode == "000000":
+            _git(root, "update-index", "--force-remove", path)
+            return base, _commit_index(root, f"delete gitlink {path}")
+        _write_regular(root, path)
+        _git(root, "add", "--", path)
+        return base, _commit_index(root, f"restore regular {path}")
+
+    def _executable_transition(
+        self,
+        root: Path,
+        path: str,
+        other_mode: str,
+        _mode: str,
+        *,
+        new_side: bool,
+    ) -> tuple[str, str]:
+        if new_side:
+            if other_mode == "000000":
+                if (root / path).exists() or (root / path).is_symlink():
+                    _remove_worktree_path(root / path)
+                    base = _commit_all(root, f"clear {path}")
+                else:
+                    base = _git(root, "rev-parse", "HEAD")
+            else:
+                base = _git(root, "rev-parse", "HEAD")
+            _write_executable(root, path)
+            return base, _commit_all(root, f"executable {path}")
+        if other_mode == "000000" and not (root / path).exists():
+            _write_regular(root, path)
+            _commit_all(root, f"seed {path}")
+        _write_executable(root, path)
+        base = _commit_all(root, f"executable base {path}")
+        if other_mode == "000000":
+            _remove_worktree_path(root / path)
+            return base, _commit_all(root, f"delete executable {path}")
+        _write_regular(root, path)
+        return base, _commit_all(root, f"restore regular {path}")
+
+    def _symlink_transition(
+        self,
+        root: Path,
+        path: str,
+        other_mode: str,
+        _mode: str,
+        *,
+        new_side: bool,
+    ) -> tuple[str, str]:
+        target = "ROLLING.md" if path != "docs/host-reads/ROLLING.md" else "host-reads.md"
+        if path.startswith("docs/host-reads/archive/"):
+            target = "2026-11.md" if path != _ARCHIVE_EXISTING else "ROLLING.md"
+        if new_side:
+            if other_mode == "000000":
+                if (root / path).exists() or (root / path).is_symlink():
+                    _remove_worktree_path(root / path)
+                    base = _commit_all(root, f"clear {path}")
+                else:
+                    base = _git(root, "rev-parse", "HEAD")
+            else:
+                base = _git(root, "rev-parse", "HEAD")
+            _write_symlink(root, path, target)
+            return base, _commit_all(root, f"symlink {path}")
+        if other_mode == "000000" and not (root / path).exists():
+            _write_regular(root, path)
+            _commit_all(root, f"seed {path}")
+        _write_symlink(root, path, target)
+        base = _commit_all(root, f"symlink base {path}")
+        if other_mode == "000000":
+            _remove_worktree_path(root / path)
+            return base, _commit_all(root, f"delete symlink {path}")
+        _write_regular(root, path)
+        return base, _commit_all(root, f"restore regular {path}")
 
     def _add_readme(self, root: Path) -> None:
         (root / "NOTES.md").write_text("extra\n", encoding="utf-8")
