@@ -16,14 +16,14 @@ Paste-in nudge and the install check: [SETUP.md](SETUP.md).
 
 **claude.ai and Claude Desktop.** Upload `sortic-ip-sentinel-free.zip` from `python3 scripts/build-packs.py` as a custom skill. The zip's only top folder is `sortic-ip-sentinel-free/`, matching `name`. Code execution must be enabled. Source: [How to create custom skills](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills).
 
-**Claude Code.** Copy this folder to `~/.claude/skills/sortic-ip-sentinel-free/` or a project's `.claude/skills/sortic-ip-sentinel-free/`. Check with `/sortic-ip-sentinel-free` and ask `What skills are available?`. Source: [Extend Claude with skills](https://code.claude.com/docs/en/skills).
+**Claude Code.** Copy [`claude-code-skill/`](../claude-code-skill/) to `~/.claude/skills/sortic-ip-sentinel-free/` or a project's `.claude/skills/sortic-ip-sentinel-free/`. Check with `/sortic-ip-sentinel-free` and ask `What skills are available?`. Source: [Extend Claude with skills](https://code.claude.com/docs/en/skills).
 
 ```bash
 git clone https://github.com/Reghnam/sortic-ip-sentinel-free.git
-cp -r sortic-ip-sentinel-free/claude-skill ~/.claude/skills/sortic-ip-sentinel-free
+cp -r sortic-ip-sentinel-free/claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free
 ```
 
-Project-local: `.claude/skills/sortic-ip-sentinel-free/`.
+Project-local: `.claude/skills/sortic-ip-sentinel-free/`. Skills enabled on a claude.ai account sync into Claude Code terminal sessions (v2.1.273+) from the claude.ai upload pack. Local `~/.claude/skills/` still does not auto-upload.
 
 **API.** Follow Anthropic's Skills guide. This page does not add steps. Source: [Using Agent Skills with the API](https://docs.claude.com/en/build-with-claude/skills-guide).
 

@@ -28,12 +28,12 @@ See `openai-gpt-package/HOW_TO_CREATE_IN_OPENAI.md`.
 
 ```bash
 git clone https://github.com/Reghnam/sortic-ip-sentinel-free.git
-cp -r sortic-ip-sentinel-free/claude-skill ~/.claude/skills/sortic-ip-sentinel-free
+cp -r sortic-ip-sentinel-free/claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free
 ```
 
 Project-local: `.claude/skills/sortic-ip-sentinel-free/`. `references/` is already inside that folder.
 
-**Claude.ai / Cowork:** use the Claude archive from `scripts/build-packs.py`. The skill folder is the top of that archive, and the folder name matches `name`. Do not put `SKILL.md` at the archive root. See the README Claude section. Local `~/.claude/skills/` still does not auto-sync. Enablement / `CLAUDE_CODE_SYNC_SKILLS=1` is a publish.
+**Claude.ai / Cowork:** use the Claude archive from `scripts/build-packs.py`. The skill folder is the top of that archive, and the folder name matches `name`. Do not put `SKILL.md` at the archive root. See the README Claude section. Local `~/.claude/skills/` still does not auto-sync. Enablement / `CLAUDE_CODE_SYNC_SKILLS=1` is a publish. Skills enabled on a claude.ai account sync into Claude Code terminal sessions (v2.1.273+) from the claude.ai upload pack. Local `~/.claude/skills/` still does not auto-upload. The owner's live claude.ai upload/activation test is **UNVERIFIED / pending owner run**.
 
 ## 3. Grok / Grok Build
 
