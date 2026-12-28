@@ -3,9 +3,14 @@
 
 A branch whose name starts with cursor/host-read- or host-read- may change
 only docs/host-reads.md, docs/host-reads/ROLLING.md, and a .md file directly
-inside docs/host-reads/archive/. Any other path, a symlink, a path traversal,
-a failed git diff, or an empty or unparseable diff fails the check. Other
-pull-request branches exit 0.
+inside docs/host-reads/archive/. Any other path, a path traversal, a failed
+git diff, or an empty or unparseable diff fails the check. Every
+``git diff --raw`` record must use only regular-file modes: ``000000``
+(absent side of an addition or deletion) and ``100644`` (regular
+non-executable file) on both ``old_mode`` and ``new_mode``. Any other mode,
+including ``120000`` (symlink), ``100755`` (executable), ``160000``
+(gitlink/submodule), or a malformed mode, fails closed. Other pull-request
+branches exit 0.
 """
 
 from __future__ import annotations
@@ -29,6 +34,8 @@ _ARCHIVE_MD = re.compile(r"^docs/host-reads/archive/[^/]+\.md$")
 _HOST_READ_REF = re.compile(r"^(?:cursor/)?host-read-")
 _SHA = re.compile(r"^[0-9a-f]{40}$")
 _STATUS = re.compile(r"^[ACDMRTUXB][0-9]*$")
+_RAW_MODE = re.compile(r"^[0-7]{6}$")
+_ALLOWED_RAW_MODES = frozenset({"000000", "100644"})
 _SYMLINK_MODE = "120000"
 
 
@@ -124,6 +131,9 @@ def parse_raw_modes(raw: bytes) -> list[tuple[str, str, tuple[str, ...]]]:
             except UnicodeDecodeError as exc:
                 raise ValueError("git diff raw path is not UTF-8") from exc
             paths.append(path)
+        mode_error = raw_mode_error(old_mode, new_mode, tuple(paths))
+        if mode_error:
+            raise ValueError(mode_error)
         records.append((old_mode, new_mode, tuple(paths)))
         index += width + 1
     if not records:
@@ -137,6 +147,27 @@ def _run_git(root: Path, args: list[str]) -> subprocess.CompletedProcess[bytes]:
         check=False,
         capture_output=True,
     )
+
+
+def raw_mode_error(old_mode: str, new_mode: str, paths: tuple[str, ...]) -> str | None:
+    """Return a diagnostic when a raw diff mode is malformed or not allowlisted."""
+    shown = " -> ".join(paths) if paths else "<missing path>"
+    problems: list[str] = []
+    saw_symlink = False
+    for label, mode in (("old_mode", old_mode), ("new_mode", new_mode)):
+        if not _RAW_MODE.fullmatch(mode):
+            problems.append(f"malformed {label} {mode!r}")
+            continue
+        if mode not in _ALLOWED_RAW_MODES:
+            problems.append(f"disallowed {label} {mode}")
+            if mode == _SYMLINK_MODE:
+                saw_symlink = True
+    if not problems:
+        return None
+    detail = "; ".join(problems)
+    if saw_symlink:
+        return f"symlink is not allowed: {shown} ({detail})"
+    return f"disallowed file mode is not allowed: {shown} ({detail})"
 
 
 def _symlink_error(root: Path, rel: str) -> str | None:
@@ -221,9 +252,9 @@ def scope_errors(
             if inspected:
                 errors.append(inspected)
     for old_mode, new_mode, paths in raw_records:
-        if old_mode == _SYMLINK_MODE or new_mode == _SYMLINK_MODE:
-            shown = " -> ".join(paths)
-            errors.append(f"symlink is not allowed: {shown}")
+        mode_error = raw_mode_error(old_mode, new_mode, paths)
+        if mode_error:
+            errors.append(mode_error)
     if not seen:
         errors.append("git diff returned empty status")
     return errors
