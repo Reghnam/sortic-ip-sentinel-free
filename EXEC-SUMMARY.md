@@ -35,7 +35,7 @@ Origin **v0.5.81-free** rules still stand, including the 1 Nov through 29 Nov se
 
 - Codex: `cp -r chatgpt-skill ~/.agents/skills/sortic-ip-sentinel-free`
 - ChatGPT Skills: zip `chatgpt-skill/` with `SKILL.md` at zip root
-- Claude Code: `cp -r claude-skill ~/.claude/skills/sortic-ip-sentinel-free`
+- Claude Code: `cp -r claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free`
 - Claude.ai: zip `claude-skill/` with `SKILL.md` at zip root (enablement / 10-min terminal sync is a publish)
 - Grok / Grok Build: `cp -r grok-skill ~/.grok/skills/sortic-ip-sentinel-free` (project: `.grok/skills/`; user-level `~/.agents/skills/` is also discovered)
 - Grok Bot: Save / Plugins → enable per-Bot (not `~/.grok/skills/`); share pack `grok-bot-share/bot-template.json` beside the zip; live marketplace publish stays L3 for the owner (L3) — do not publish live

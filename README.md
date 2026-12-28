@@ -19,7 +19,7 @@ Upload, copy, or API. `python3 scripts/build-packs.py` writes the Claude archive
 
 **claude.ai and Claude Desktop.** Upload that zip as a custom skill. Code execution must be enabled. Source: [How to create custom skills](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills).
 
-**Claude Code.** Copy the pack to `~/.claude/skills/sortic-ip-sentinel-free/` or a project's `.claude/skills/sortic-ip-sentinel-free/`. Check with `/sortic-ip-sentinel-free` and ask `What skills are available?`. Source: [Extend Claude with skills](https://code.claude.com/docs/en/skills).
+**Claude Code.** Copy [`claude-code-skill/`](claude-code-skill/) to `~/.claude/skills/sortic-ip-sentinel-free/` or a project's `.claude/skills/sortic-ip-sentinel-free/`. Check with `/sortic-ip-sentinel-free` and ask `What skills are available?`. Source: [Extend Claude with skills](https://code.claude.com/docs/en/skills).
 
 **API.** Follow Anthropic's Skills guide. This page does not add steps. Source: [Using Agent Skills with the API](https://docs.claude.com/en/build-with-claude/skills-guide).
 
@@ -41,7 +41,7 @@ ChatGPT Skills needs a ChatGPT Business, Enterprise or Edu plan.
 |------|---------------------|---------|
 | **OpenAI Codex** | [`chatgpt-skill/`](chatgpt-skill/) | `cp -r chatgpt-skill ~/.agents/skills/sortic-ip-sentinel-free` (also works at `~/.codex/skills/` or project `.agents/skills/`) |
 | **ChatGPT Skills** | [`chatgpt-skill/`](chatgpt-skill/) | Zip that folder → Skills tab (Business / Enterprise / Edu). Invoke with `@`. |
-| **Anthropic Claude** | [`claude-skill/`](claude-skill/) | Claude Code: `cp -r claude-skill ~/.claude/skills/sortic-ip-sentinel-free` (`references/` is bundled). claude.ai, Desktop, and the API: [Claude](#claude). |
+| **Anthropic Claude** | [`claude-skill/`](claude-skill/) (claude.ai, Desktop, API) · [`claude-code-skill/`](claude-code-skill/) (Claude Code) | Claude Code: `cp -r claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free` (`references/` is bundled). claude.ai, Desktop, and the API: [Claude](#claude). |
 | **Grok / Grok Build** | [`grok-skill/`](grok-skill/) | `cp -r grok-skill ~/.grok/skills/sortic-ip-sentinel-free` or project `.grok/skills/` |
 | **Grok Bot** | [`grok-skill/`](grok-skill/) zip | Save / Plugins → **enable per-Bot**. Not `cp` to `~/.grok/skills/` (that is Build). Do not Teach-to-install. |
 | **Cursor** | [`cursor-skill/`](cursor-skill/) | Cloud Agents: `cp -r cursor-skill .cursor/skills/sortic-ip-sentinel-free/`. Sync Skills = `~/.cursor/skills/` only. Custom Modes = pin skill. |

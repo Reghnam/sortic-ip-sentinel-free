@@ -208,6 +208,61 @@ class ClaudePathTests(unittest.TestCase):
             self.assertIn("~/.claude/skills/sortic-ip-sentinel-free/", text, rel)
             self.assertIn(".claude/skills/sortic-ip-sentinel-free/", text, rel)
 
+    def test_claude_code_install_docs_use_the_code_pack(self) -> None:
+        files = (
+            "README.md",
+            "LAUNCH.md",
+            "EXEC-SUMMARY.md",
+            "claude-skill/README.md",
+            "claude-skill/SETUP.md",
+            "claude-code-skill/README.md",
+        )
+        stale = (
+            "cp -r claude-skill ",
+            "cp -r sortic-ip-sentinel-free/claude-skill ",
+        )
+        texts = {}
+        for rel in files:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            texts[rel] = text
+            for needle in stale:
+                self.assertNotIn(needle, text, rel)
+            for line in text.splitlines():
+                if "cp -r" in line and "claude-skill" in line and "claude-code-skill" not in line:
+                    self.fail(f"{rel} points a Claude Code cp -r install at claude-skill: {line}")
+        self.assertIn("cp -r claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free", texts["README.md"])
+        self.assertIn(
+            "cp -r sortic-ip-sentinel-free/claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free",
+            texts["LAUNCH.md"],
+        )
+        self.assertIn(
+            "cp -r claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free",
+            texts["EXEC-SUMMARY.md"],
+        )
+        self.assertIn(
+            "cp -r sortic-ip-sentinel-free/claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free",
+            texts["claude-skill/README.md"],
+        )
+        self.assertIn("claude-skill/", texts["README.md"])
+        self.assertIn("claude-skill/", texts["EXEC-SUMMARY.md"])
+        sync = (
+            "Skills enabled on a claude.ai account sync into Claude Code terminal "
+            "sessions (v2.1.273+) from the claude.ai upload pack."
+        )
+        self.assertIn(sync, texts["LAUNCH.md"])
+        self.assertIn(sync, texts["claude-skill/README.md"])
+        self.assertIn("does not auto-upload", texts["LAUNCH.md"])
+        self.assertIn("does not auto-upload", texts["claude-skill/README.md"])
+        self.assertIn("does not auto-sync", texts["LAUNCH.md"])
+        for rel in (
+            "README.md",
+            "LAUNCH.md",
+            "claude-skill/README.md",
+            "claude-skill/SETUP.md",
+            "claude-code-skill/README.md",
+        ):
+            self.assertIn("UNVERIFIED / pending owner run", texts[rel], rel)
+
 
 if __name__ == "__main__":
     unittest.main()
