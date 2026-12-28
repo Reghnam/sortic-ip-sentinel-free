@@ -427,16 +427,36 @@ _POST_COLON_NONE = re.compile(
     r"(?i)^\s*:\s*[*_`]*\s*(?:none|zero|no)(?:\s*(?:$|[·•.,;|()\[\]]))"
 )
 # Leading list negation. A positive "adds ... or a guarantee" does not match.
+# Bare "no" clears only a noun list that ends in guarantee/guarantees.
 _LIST_NEGATION = re.compile(r"(?i)\b(?:does not add|do not add|never adds)\b")
+_NO_LIST_LEAD = re.compile(r"(?i)\bno\b")
 _LIST_BREAK = re.compile(
     r"(?i)(?:[.;:]|\band\b"
     r"|\b(?:is|are|was|were|be|been|being|will|shall|can|could|should|would|must|may|might|has|have|had)\b"
     r"|\b(?:we|you|they|it|results?|patents?|claims?)\s+(?:are|is|will|guarantee)\b"
     r"|\b(?:but|however|yet|although|though)\b)"
 )
+# A finite verb or copula after the noun starts a new positive clause.
+_LIST_PREDICATE = re.compile(
+    r"(?i)\b(?:is|are|was|were|be|been|being|am|"
+    r"will|shall|can|could|should|would|must|may|might|"
+    r"has|have|had|do|does|did|"
+    r"give|gives|gave|giving|offer|offers|offered|offering|"
+    r"provide|provides|provided|providing|"
+    r"make|makes|made|making|"
+    r"that|which|who|whom|whose)\b"
+)
 _NOUN_GUARANTEE = re.compile(r"(?i)^guarantees?$")
-_GUARANTEE_DETERMINER = re.compile(r"(?i)\b(?:a|an|any|the)\s+$")
-_GUARANTEES_LIST_ITEM = re.compile(r"(?i)(?:,|\bor)\s+$")
+_GUARANTEE_DETERMINER = re.compile(
+    r"(?i)\b(?:a|an|any|the|our|my|your|their|this|that)\s+$"
+)
+_GUARANTEE_DETERMINER_TOKEN = frozenset(
+    {"a", "an", "any", "the", "our", "my", "your", "their", "this", "that", "these", "those"}
+)
+_GUARANTEES_LIST_ITEM = re.compile(
+    r"(?i)(?:,|\bor)(?:\s+(?:these|those))?\s+$"
+)
+_OR_WORD = re.compile(r"(?i)\bor\b")
 _QUOTED_SOURCES_VERIFIED = re.compile(r'(?i)"sources verified"')
 _REWRITE_DIRECTIVE = re.compile(r"(?:→|->)\s*rewrite\b", re.IGNORECASE)
 _TABLE_SEP_CELL = re.compile(r"^:?-{3,}:?$")
@@ -481,6 +501,24 @@ def _sentence_span(norm: str, start: int) -> tuple[int, int]:
     return left, len(norm)
 
 
+def _after_last_or_is_list_item(between: str, matched: str) -> bool:
+    """True when the last or-phrase is only a list item, not a new clause."""
+    last = None
+    for match in _OR_WORD.finditer(between):
+        last = match
+    if last is None:
+        return True
+    token = between[last.end() :].strip().lower()
+    if matched.lower() == "guarantees":
+        return token in {"", "these", "those"}
+    return token in _GUARANTEE_DETERMINER_TOKEN
+
+
+def _list_tail_is_open(tail: str) -> bool:
+    """False when a verb-bearing or predicate clause follows the noun."""
+    return _LIST_BREAK.search(tail) is None and _LIST_PREDICATE.search(tail) is None
+
+
 def list_negation_clears(rule_id: str, norm: str, start: int, end: int) -> bool:
     """True when a noun guarantee sits in a negated comma-separated list."""
     if rule_id != "guaranteed":
@@ -497,18 +535,33 @@ def list_negation_clears(rule_id: str, norm: str, start: int, end: int) -> bool:
     left, right = _sentence_span(norm, start)
     sentence = norm[left:right]
     rel = start - left
-    lead = None
+    lead_end = None
+    lead_is_no = False
     for match in _LIST_NEGATION.finditer(sentence):
         if match.end() <= rel:
-            lead = match
+            lead_end = match.end()
         else:
             break
-    if lead is None:
+    if lead_end is None:
+        stripped = sentence.lstrip()
+        no_lead = _NO_LIST_LEAD.match(stripped)
+        if no_lead is not None:
+            candidate = len(sentence) - len(stripped) + no_lead.end()
+            if candidate <= rel:
+                lead_end = candidate
+                lead_is_no = True
+    if lead_end is None:
         return False
-    between = sentence[lead.end() : rel]
-    if _LIST_BREAK.search(between):
+    between = sentence[lead_end:rel]
+    if _LIST_BREAK.search(between) or _LIST_PREDICATE.search(between):
         return False
-    return "," in between or re.search(r"(?i)\bor\b", between) is not None
+    if lead_is_no and _OR_WORD.search(between) is None:
+        return False
+    if not _after_last_or_is_list_item(between, matched):
+        return False
+    if not _list_tail_is_open(sentence[rel + len(matched) :]):
+        return False
+    return "," in between or _OR_WORD.search(between) is not None
 
 
 def quoted_rewrite_clears(rule_id: str, raw: str, norm: str, start: int, end: int) -> bool:
