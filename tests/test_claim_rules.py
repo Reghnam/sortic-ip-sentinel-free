@@ -280,6 +280,11 @@ class ClaimRuleTests(unittest.TestCase):
             "Does not add a hosting claim, or a guarantee.",
             "Do not add a percent, or a guarantee.",
             "Never adds a hosting claim, or a guarantee.",
+            "We do not add fees or guarantees.",
+            "We do not add fees, or guarantees.",
+            "We do not add fees, delays, or guarantees.",
+            "No fees or guarantees.",
+            "No fees, delays, or guarantees.",
             (
                 '- Headless host offered a picker → ignore; print 1–8; default-deliver 1+8 '
                 'if unnamed. Invented deadline/status/"sources verified" → rewrite per '
@@ -319,6 +324,17 @@ class ClaimRuleTests(unittest.TestCase):
             ("Does not add a hosting claim, but we offer a guarantee", "guaranteed"),
             ("We do not add fees, and results are guaranteed.", "guaranteed"),
             ("We do not add fees or delays and we guarantee a patent.", "guaranteed"),
+            ("We do not add fees, or the guarantee we give is absolute.", "guaranteed"),
+            ("We do not add fees, or the guarantee is absolute.", "guaranteed"),
+            ("We do not add fees, or our guarantee is absolute.", "guaranteed"),
+            ("We do not add fees, or a guarantee we give is absolute.", "guaranteed"),
+            ("We do not add fees, or guarantees are absolute.", "guaranteed"),
+            ("We do not add fees, or the guarantee applies.", "guaranteed"),
+            ("We do not add fees, or our guarantee covers everything.", "guaranteed"),
+            ("We do not add fees, or the guarantee stands.", "guaranteed"),
+            ("We do not add fees, or our guarantee protects your filing.", "guaranteed"),
+            ("We do not add fees, or guarantees apply automatically.", "guaranteed"),
+            ("We do not add fees, or a guarantee covers everything.", "guaranteed"),
             ("Guaranteed: no risk of rejection.", "guaranteed"),
             ("Guarantees: no risk of rejection.", "guaranteed"),
             ("Guarantees: zero chance of rejection.", "guaranteed"),
@@ -361,6 +377,61 @@ class ClaimRuleTests(unittest.TestCase):
         self.assertFalse(claim_rules.avoid_column_header("Avoid delays"))
         self.assertTrue(claim_rules.avoid_column_header("Do not"))
         self.assertTrue(claim_rules.avoid_column_header("Avoid"))
+
+    def test_list_negation_rejects_positive_or_clause(self) -> None:
+        flagged = (
+            "We do not add fees, or the guarantee we give is absolute.",
+            "We do not add fees, or the guarantee is absolute.",
+            "We do not add fees, or our guarantee is absolute.",
+            "We do not add fees, or a guarantee we give is absolute.",
+            "We do not add fees, or guarantees are absolute.",
+            "We do not add fees, or the guarantee applies.",
+            "We do not add fees, or our guarantee covers everything.",
+            "We do not add fees, or the guarantee stands.",
+            "We do not add fees, or our guarantee protects your filing.",
+            "We do not add fees, or guarantees apply automatically.",
+            "We do not add fees, or a guarantee covers everything.",
+            "We do not add fees or the guarantee is absolute.",
+            "We do not add fees, or my guarantee is absolute.",
+            "We do not add fees, or your guarantee is absolute.",
+            "We do not add fees, or their guarantee is absolute.",
+            "We do not add fees, or this guarantee is absolute.",
+            "We do not add fees, or that guarantee is absolute.",
+            "We do not add fees, or these guarantees are absolute.",
+            "We do not add fees, or those guarantees are absolute.",
+            "We do not add fees, or the guarantee.",
+            "Does not add a hosting claim, or a guarantee is absolute.",
+            "Do not add a percent, or a guarantee we give is absolute.",
+            "Never adds a hosting claim, or guarantees are absolute.",
+            "We do not add fees, or we give a guarantee.",
+            "We do not add fees, the guarantee is absolute.",
+        )
+        for line in flagged:
+            with self.subTest(line=line):
+                self.assertIn("guaranteed", claim_rules.uncleared_rule_ids(line))
+        cleared = (
+            "We do not add fees or guarantees.",
+            "We do not add fees, or guarantees.",
+            "We do not add fees, delays, or guarantees.",
+            "We do not add fees, or a guarantee.",
+            "We do not add fees, or any guarantee.",
+            "We do not add fees, or any guarantees.",
+            "No fees or guarantees.",
+            "No fees, delays, or guarantees.",
+            "Guarantees: none",
+            "Does not add a hosting claim, or a guarantee.",
+            "Do not add a percent, or a guarantee.",
+            "Never adds a hosting claim, or a guarantee.",
+            "Does not add a money-back line, a percent, a hosting claim, a compliance claim, or a guarantee, or an unverified public-call date.",
+            (
+                '"A plan is not a build. Does not add a money-back line, a percent, '
+                "a hosting claim, a compliance claim, or a guarantee, or an unverified "
+                'public-call date. Not legal advice stays."'
+            ),
+        )
+        for line in cleared:
+            with self.subTest(line=line):
+                self.assertEqual(claim_rules.uncleared_rule_ids(line), [])
 
     def test_markdown_table_scan_resets_and_keeps_say_column(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
