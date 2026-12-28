@@ -447,16 +447,14 @@ _LIST_PREDICATE = re.compile(
     r"that|which|who|whom|whose)\b"
 )
 _NOUN_GUARANTEE = re.compile(r"(?i)^guarantees?$")
-_GUARANTEE_DETERMINER = re.compile(
-    r"(?i)\b(?:a|an|any|the|our|my|your|their|this|that)\s+$"
-)
-_GUARANTEE_DETERMINER_TOKEN = frozenset(
-    {"a", "an", "any", "the", "our", "my", "your", "their", "this", "that", "these", "those"}
-)
-_GUARANTEES_LIST_ITEM = re.compile(
-    r"(?i)(?:,|\bor)(?:\s+(?:these|those))?\s+$"
-)
+# Singular list items take only an indefinite determiner. Definite, possessive,
+# and demonstrative words start a new noun phrase, not a negated list item.
+_GUARANTEE_DETERMINER = re.compile(r"(?i)\b(?:a|an|any)\s+$")
+_GUARANTEE_DETERMINER_TOKEN = frozenset({"a", "an", "any"})
+_GUARANTEES_LIST_ITEM = re.compile(r"(?i)(?:,|\bor)(?:\s+any)?\s+$")
 _OR_WORD = re.compile(r"(?i)\bor\b")
+_LIST_TAIL_CLOSE = re.compile(r"""^[\s"'\)\]]*$""")
+_SUBJECT_PRONOUN = re.compile(r"(?i)\b(?:i|we|you|they|he|she|it)\b")
 _QUOTED_SOURCES_VERIFIED = re.compile(r'(?i)"sources verified"')
 _REWRITE_DIRECTIVE = re.compile(r"(?:→|->)\s*rewrite\b", re.IGNORECASE)
 _TABLE_SEP_CELL = re.compile(r"^:?-{3,}:?$")
@@ -510,13 +508,25 @@ def _after_last_or_is_list_item(between: str, matched: str) -> bool:
         return True
     token = between[last.end() :].strip().lower()
     if matched.lower() == "guarantees":
-        return token in {"", "these", "those"}
+        return token in {"", "any"}
     return token in _GUARANTEE_DETERMINER_TOKEN
 
 
 def _list_tail_is_open(tail: str) -> bool:
-    """False when a verb-bearing or predicate clause follows the noun."""
-    return _LIST_BREAK.search(tail) is None and _LIST_PREDICATE.search(tail) is None
+    """True only at clause end or a comma-started list continuation."""
+    if _LIST_TAIL_CLOSE.fullmatch(tail):
+        return True
+    stripped = tail.lstrip()
+    if not stripped.startswith(","):
+        return False
+    continuation = stripped[1:]
+    if (
+        _LIST_BREAK.search(continuation)
+        or _LIST_PREDICATE.search(continuation)
+        or _SUBJECT_PRONOUN.search(continuation)
+    ):
+        return False
+    return True
 
 
 def list_negation_clears(rule_id: str, norm: str, start: int, end: int) -> bool:
