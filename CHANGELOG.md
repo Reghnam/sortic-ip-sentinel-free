@@ -23,6 +23,10 @@ Content notes and changelog notes go through a pull request. Squash-merge only. 
 - Content notes and changelog notes land by squash-merge only.
 - ChatGPT/Codex pack frontmatter keeps `name`, `description`, `license`, and `metadata` only. Codex CLI 0.176.0+ omits skill descriptions from the default initial list; invoke `$sortic-ip-sentinel-free` or `/skills`, or set `omit_skill_descriptions = false` in `~/.codex/config.toml` and restart Codex CLI. Edition stays 0.5.83-free.
 - Claim-rule scan clears narrow prohibition and contrast-table contexts. Other positive claim matches fail as errors. Edition stays 0.5.83-free.
+- #97: host-read PR path-scope gate (`scripts/check-host-read-scope.py`), operator private-ops phrase scan, and `docs/host-reads/ROLLING.md` 40960-byte cap with `docs/host-reads/archive/YYYY-MM.md` rotation. Edition stays 0.5.83-free.
+- #98: `scan-config` rule path list tests and fail-closed handling for malformed allowlist entries. Edition stays 0.5.83-free.
+- #99: Claude host-packaging split (`claude-skill/` for `claude.ai`/Desktop/Skills API and `claude-code-skill/` for Claude Code with `when_to_use`). Edition stays 0.5.83-free: host-packaging split only; root `SKILL.md` behavior, activation tiers, evals, and hard stops did not change.
+- #102: static deliverable 1–8 and unattended hard-stop verification fixtures plus stdlib Draft 2020-12 JSON Schema check for item 8. Edition stays 0.5.83-free.
 
 ## [0.5.82-free] — 2026-11-30
 
