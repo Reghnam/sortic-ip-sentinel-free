@@ -329,12 +329,12 @@ Keep this SKILL.md lean. Load **one level deep** from SKILL.md only (do not nest
 - Portable free tier. **free outcomes only**.
 - Platform packages (same behaviour, host-specific frontmatter / install):
   - OpenAI ChatGPT Skills + Codex: `chatgpt-skill/` (minimal frontmatter + `agents/openai.yaml`)
-  - Anthropic Claude Code: `claude-skill/` (`name` + `description` only, ≤1024)
+  - Anthropic Claude Code: `claude-code-skill/` (`when_to_use`; combined `description` + `when_to_use` ≤1536)
   - Grok / Grok Build: `grok-skill/` via `~/.grok/skills/` or project `.grok/skills/` (user-level `~/.agents/skills/` **is** discovered; project `.agents/skills/` is **not**). **Grok Bot:** Save / Plugins enable-per-Bot — not that `cp`. Do not Teach-to-install.
   - Cursor: `cursor-skill/` → project `.cursor/skills/sortic-ip-sentinel-free/`; Sync Skills is `~/.cursor/skills/` only; Custom Modes = pin skill.
   - Grok Bot share pack: `grok-bot-share/` (profile/skills/routines config only; do not publish live).
 - Test against `references/classification-matrix.md` and `references/evals.md` after any trigger change. Lunch HITL: `HITL-LUNCH.md`.
-- Keep disclaimers, plain labels, hygiene scope. No paid residue. Current version: **v0.5.83-free** (patched 2026-12-01). Description ≤1024. Claude YAML stays name+description only.
+- Keep disclaimers, plain labels, hygiene scope. No paid residue. Current version: **v0.5.83-free** (patched 2026-12-01). Description ≤1024. The name + description-only rule is for `claude-skill/` (claude.ai / Skills API); `claude-code-skill/` adds `when_to_use`.
 
 **This skill is free hygiene assistance at creation time. File before you expose when it matters. Talk to counsel. Primary task wins.**
 *End of SKILL.md body. Load references/ files when a specific hygiene deliverable is chosen.*

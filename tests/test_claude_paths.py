@@ -42,6 +42,28 @@ def _write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+_CLAUDE_CODE_INSTALL_MARKERS = ("cp -r", "cp -R", "rsync")
+
+
+def _stale_claude_code_install_lines(text: str) -> list[str]:
+    """Lines that install Claude Code from claude-skill rather than claude-code-skill."""
+    stale: list[str] = []
+    for line in text.splitlines():
+        if "claude-skill" not in line or "claude-code-skill" in line:
+            continue
+        if any(marker in line for marker in _CLAUDE_CODE_INSTALL_MARKERS):
+            stale.append(line)
+    return stale
+
+
+def _assert_no_stale_claude_code_install(text: str, rel: str) -> None:
+    stale_lines = _stale_claude_code_install_lines(text)
+    if stale_lines:
+        raise AssertionError(
+            f"{rel} points a Claude Code install at claude-skill: {stale_lines[0]}"
+        )
+
+
 def _folded_skill(description: str, extra: str = "") -> str:
     return (
         "---\n"
@@ -213,6 +235,7 @@ class ClaudePathTests(unittest.TestCase):
             "README.md",
             "LAUNCH.md",
             "EXEC-SUMMARY.md",
+            "HITL-LUNCH.md",
             "claude-skill/README.md",
             "claude-skill/SETUP.md",
             "claude-code-skill/README.md",
@@ -230,6 +253,7 @@ class ClaudePathTests(unittest.TestCase):
             for line in text.splitlines():
                 if "cp -r" in line and "claude-skill" in line and "claude-code-skill" not in line:
                     self.fail(f"{rel} points a Claude Code cp -r install at claude-skill: {line}")
+            _assert_no_stale_claude_code_install(text, rel)
         self.assertIn("cp -r claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free", texts["README.md"])
         self.assertIn(
             "cp -r sortic-ip-sentinel-free/claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free",
@@ -242,6 +266,10 @@ class ClaudePathTests(unittest.TestCase):
         self.assertIn(
             "cp -r sortic-ip-sentinel-free/claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free",
             texts["claude-skill/README.md"],
+        )
+        self.assertIn(
+            "cp -r claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free",
+            texts["HITL-LUNCH.md"],
         )
         self.assertIn("claude-skill/", texts["README.md"])
         self.assertIn("claude-skill/", texts["EXEC-SUMMARY.md"])
@@ -262,6 +290,20 @@ class ClaudePathTests(unittest.TestCase):
             "claude-code-skill/README.md",
         ):
             self.assertIn("UNVERIFIED / pending owner run", texts[rel], rel)
+
+    def test_planted_cp_R_claude_skill_install_fails(self) -> None:
+        planted = "cp -R claude-skill ~/.claude/skills/sortic-ip-sentinel-free"
+        with self.assertRaises(AssertionError) as caught:
+            _assert_no_stale_claude_code_install(planted, "planted")
+        self.assertIn("claude-skill", str(caught.exception))
+        self.assertIn("cp -R claude-skill", str(caught.exception))
+
+    def test_planted_rsync_claude_skill_install_fails(self) -> None:
+        planted = "rsync -a claude-skill/ ~/.claude/skills/sortic-ip-sentinel-free"
+        with self.assertRaises(AssertionError) as caught:
+            _assert_no_stale_claude_code_install(planted, "planted")
+        self.assertIn("claude-skill", str(caught.exception))
+        self.assertIn("rsync -a claude-skill/", str(caught.exception))
 
 
 if __name__ == "__main__":
