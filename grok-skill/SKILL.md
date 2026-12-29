@@ -329,7 +329,7 @@ Keep this SKILL.md lean. Load **one level deep** from SKILL.md only (do not nest
 - Portable free tier. **free outcomes only**.
 - Platform packages (same behaviour, host-specific frontmatter / install):
   - OpenAI ChatGPT Skills + Codex: `chatgpt-skill/` (minimal frontmatter + `agents/openai.yaml`)
-  - Anthropic Claude Code: `claude-skill/` (`name` + `description` only, ≤1024)
+  - Anthropic Claude Code: `claude-code-skill/` (`when_to_use`; combined `description` + `when_to_use` ≤1536)
   - Grok / Grok Build: `grok-skill/` via `~/.grok/skills/` or project `.grok/skills/` (user-level `~/.agents/skills/` **is** discovered; project `.agents/skills/` is **not**). **Grok Bot:** Save / Plugins enable-per-Bot — not that `cp`. Do not Teach-to-install.
   - Cursor: `cursor-skill/` → project `.cursor/skills/sortic-ip-sentinel-free/`; Sync Skills is `~/.cursor/skills/` only; Custom Modes = pin skill.
   - Grok Bot share pack: `grok-bot-share/` (profile/skills/routines config only; do not publish live).

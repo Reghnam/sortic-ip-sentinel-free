@@ -34,7 +34,8 @@ cd sortic-ip-sentinel-free
 | Zip / folder | Stacks that install it |
 |--------------|------------------------|
 | `sortic-ip-sentinel-free-chatgpt-v0.5.38.zip` (`chatgpt-skill/`) | ChatGPT Skills, Codex |
-| `sortic-ip-sentinel-free-claude-v0.5.38.zip` (`claude-skill/`) | Claude.ai, Claude Code |
+| `sortic-ip-sentinel-free-claude-v0.5.38.zip` (`claude-skill/`) | claude.ai / Claude Desktop / Skills API |
+| `free-ip-sentinel-claude-code-v0.5.83-free.zip` (`claude-code-skill/`) | Claude Code |
 | `sortic-ip-sentinel-free-grok-v0.5.38.zip` (`grok-skill/`) | Grok / Grok Build (`~/.grok/skills/`). Grok Bot uses Save / Plugins enable-per-Bot — not that `cp`. |
 | `sortic-ip-sentinel-free-cursor-v0.5.38.zip` (`cursor-skill/`) | Cursor Cloud → project `.cursor/skills/sortic-ip-sentinel-free/`; Sync only `~/.cursor/skills/` |
 | Root `SKILL.md` + `references/` + `LICENSE.md` (not a fifth product) | any agentskills.io host |
@@ -70,7 +71,7 @@ Project-local: `.agents/skills/sortic-ip-sentinel-free/`. Invoke `$sortic-ip-sen
 ### 3. Claude Code
 
 ```bash
-cp -r claude-skill ~/.claude/skills/sortic-ip-sentinel-free
+cp -r claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free
 ```
 
 Project-local: `.claude/skills/sortic-ip-sentinel-free/`. `references/` is already inside. YAML is **name + description only** (dist-path extra keys error on claude.ai / Skills API).
