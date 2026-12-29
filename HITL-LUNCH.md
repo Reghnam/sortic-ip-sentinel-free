@@ -74,7 +74,7 @@ Project-local: `.agents/skills/sortic-ip-sentinel-free/`. Invoke `$sortic-ip-sen
 cp -r claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free
 ```
 
-Project-local: `.claude/skills/sortic-ip-sentinel-free/`. `references/` is already inside. YAML is **name + description only** (dist-path extra keys error on claude.ai / Skills API).
+Project-local: `.claude/skills/sortic-ip-sentinel-free/`. `references/` is already inside. `claude-code-skill/` ships `name` + `description` + `when_to_use` (combined `description` + `when_to_use` ≤ 1,536 characters); the name + description-only rule (extra keys error) applies to the claude.ai / Skills API pack `claude-skill/`.
 
 ### 4. Claude (claude.ai / Cowork)
 
