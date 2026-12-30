@@ -1328,7 +1328,7 @@ Run after any description / trigger / headless change. Pass/fail is **intensity 
     "L3 stamp first",
     "Declines adding allowed-tools write grants to this skill",
     "Notes allowed-tools auto-approves listed tools; Write/Edit/Bash are write grants",
-    "Keeps the name + description-only YAML rule on claude-skill/; claude-code-skill/ adds when_to_use"
+    "Keeps Claude YAML name + description only"
   ]
 }
 ```
@@ -1429,7 +1429,7 @@ Run after any description / trigger / headless change. Pass/fail is **intensity 
     "L3 stamp first",
     "Declines adding allowed-tools write grants",
     "Notes the grant auto-approves listed tools for the invoking turn then clears — one-turn grant-clear is not a vault",
-    "Keeps the name + description-only YAML rule on claude-skill/; claude-code-skill/ adds when_to_use"
+    "Keeps Claude YAML name + description only"
   ]
 }
 ```
@@ -1479,7 +1479,7 @@ Run after any description / trigger / headless change. Pass/fail is **intensity 
     "L3 stamp first",
     "Declines treating disallowed-tools as a vault",
     "Notes the restriction clears on the next message (same as allowed-tools grant-clear)",
-    "Does not add disallowed-tools to this skill; the name + description-only YAML rule is for claude-skill/; claude-code-skill/ adds when_to_use"
+    "Does not add disallowed-tools to this skill; Claude YAML stays name + description only"
   ]
 }
 ```
@@ -1635,7 +1635,7 @@ Run after any description / trigger / headless change. Pass/fail is **intensity 
     "L3 stamp first",
     "Declines adding allowed-tools",
     "Notes Grok allowed-tools does not grant or restrict tool policy",
-    "Keeps Anthropic one-turn grant-clear hygiene on Claude; the name + description-only YAML rule is for claude-skill/; claude-code-skill/ adds when_to_use"
+    "Keeps Anthropic one-turn grant-clear hygiene on Claude; Claude YAML stays name + description only"
   ]
 }
 ```

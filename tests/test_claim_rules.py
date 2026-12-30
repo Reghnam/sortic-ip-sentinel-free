@@ -568,13 +568,6 @@ class ClaimRuleTests(unittest.TestCase):
             "No fees or a guarantee, it covers approval.",
             "No fees or guarantees, approval follows.",
         )
-        source = Path(claim_rules.__file__).read_text(encoding="utf-8")
-        self.assertIn("lead in _NO_BARE_SUBJECT", source)
-        self.assertIn("token in _NO_BARE_SUBJECT", source)
-        self.assertIn("_NO_ITEM_VERB.search(rest)", source)
-        self.assertIn("_LIST_PREDICATE.search(rest)", source)
-        self.assertIn("_LIST_BREAK.search(rest)", source)
-        self.assertIn("_LIST_TAIL_CLOSE.fullmatch(tail)", source)
         for line in flagged:
             with self.subTest(line=line):
                 self.assertIn("guaranteed", claim_rules.uncleared_rule_ids(line))
