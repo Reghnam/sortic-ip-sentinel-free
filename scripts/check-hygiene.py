@@ -826,14 +826,28 @@ def rolling_byte_cap_findings(root: Path) -> list[str]:
     return []
 
 
-def skill_md_byte_cap_findings(root: Path) -> list[str]:
-    """Fail when a capped SKILL.md is missing or grows past its byte cap."""
+def skill_md_path_findings(root: Path) -> list[str]:
+    """Fail when a capped SKILL.md is missing, a directory, or a symlink."""
     findings: list[str] = []
-    for rel, cap in SKILL_MD_BYTE_CAPS.items():
+    for rel in SKILL_MD_BYTE_CAPS:
         path = root / rel
-        if not path.is_file():
+        if path.is_symlink():
+            findings.append(f"{rel} is a symlink")
+        elif path.is_dir():
+            findings.append(f"{rel} is a directory")
+        elif not path.is_file():
             findings.append(f"{rel} is missing")
+    return findings
+
+
+def skill_md_byte_cap_findings(root: Path) -> list[str]:
+    """Fail when a capped SKILL.md is missing, unreadable as a file, or grows."""
+    findings = skill_md_path_findings(root)
+    blocked = {item.split(" is ", 1)[0] for item in findings}
+    for rel, cap in SKILL_MD_BYTE_CAPS.items():
+        if rel in blocked:
             continue
+        path = root / rel
         size = path.stat().st_size
         if size > cap:
             findings.append(f"{rel} is {size} bytes (cap {cap})")
@@ -879,6 +893,12 @@ def main(argv: list[str] | None = None) -> int:
 
 def _hygiene(args: argparse.Namespace) -> int:
     errors: list[str] = []
+    skill_path_errors = skill_md_path_findings(ROOT)
+    if skill_path_errors:
+        print("hygiene check FAILED")
+        for err in skill_path_errors:
+            print(f"- {err}")
+        return 1
     root_skill = ROOT / "SKILL.md"
     root_body = body_after_frontmatter(root_skill)
     root_desc = description_text(root_skill)
