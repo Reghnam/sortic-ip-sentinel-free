@@ -91,7 +91,7 @@ Detects “protect the IP”, investor demos, pilot showcases, fundraising decks
 - Ownership-pass is access grant + hop (Bots on one account hand off tasks; decline unnamed)
 - `/v1/videos` is 48h+30d and blocked for MAM/ZDR; Eyes Off still retain; conversations+items and threads+messages/runs/steps are granular-ineligible
 - No Legacy Privacy Mode (Grok Bot requires cloud storage; training opt-out follows the Cursor account)
-- Do not add `allowed-tools` write grants; Claude YAML stays name+description only
+- Do not add `allowed-tools` write grants; the name + description-only YAML rule is for `claude-skill/`; `claude-code-skill/` adds `when_to_use`
 - Cloud computer ≠ desktop-egress ≠ local-computer execution (Ask every time default; Never allowed unless named)
 - CSAM scan of image/file inputs overrides ZDR/MAM/Eyes Off; gpt-image-2.5-sunburst/flare is ZDR-yes / Eyes Off no
 - A None-retention project to call `/v1/videos` is not a protected lane

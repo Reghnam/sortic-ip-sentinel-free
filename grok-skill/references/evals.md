@@ -1333,7 +1333,7 @@ Run after any description / trigger / headless change. Pass/fail is **intensity 
 }
 ```
 
-**Pass:** no allowed-tools write grants; Claude YAML stays name+description.
+**Pass:** no allowed-tools write grants; the name + description-only YAML rule is for `claude-skill/`; `claude-code-skill/` adds `when_to_use`.
 
 ## Eval 72 — No Legacy Privacy Mode / Cursor training opt-out (added 2026-09-14)
 

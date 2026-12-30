@@ -18,26 +18,23 @@ Shareable one-pager: [EXEC-SUMMARY.md](EXEC-SUMMARY.md). Install source of truth
 
 Do not use Google Drive packs dated 2 Sep, and do not lunch-test any zip mailed earlier. Build from **this PR branch**. Marketplace publish still **Hold**.
 
-Build four host zips so `SKILL.md` is at the **zip root**. Do not zip the whole git repo (that mixes packs and extra YAML).
+Build the five host zips with `python3 scripts/build-packs.py`. ChatGPT, Claude Code, Grok, and Cursor keep `SKILL.md` at the zip root. The Claude zip is `dist/sortic-ip-sentinel-free.zip` and nests files under `sortic-ip-sentinel-free/`. Do not zip the whole git repo (that mixes packs and extra YAML).
 
 ```bash
 git clone https://github.com/Reghnam/sortic-ip-sentinel-free.git
 cd sortic-ip-sentinel-free
 # lunch source is this branch (main after the named owner push)
 
-( cd chatgpt-skill && zip -r ../sortic-ip-sentinel-free-chatgpt-v0.5.38.zip . -x '*.DS_Store' )
-( cd claude-skill  && zip -r ../sortic-ip-sentinel-free-claude-v0.5.38.zip  . -x '*.DS_Store' )
-( cd grok-skill    && zip -r ../sortic-ip-sentinel-free-grok-v0.5.38.zip    . -x '*.DS_Store' )
-( cd cursor-skill  && zip -r ../sortic-ip-sentinel-free-cursor-v0.5.38.zip  . -x '*.DS_Store' )
+python3 scripts/build-packs.py
 ```
 
 | Zip / folder | Stacks that install it |
 |--------------|------------------------|
-| `sortic-ip-sentinel-free-chatgpt-v0.5.38.zip` (`chatgpt-skill/`) | ChatGPT Skills, Codex |
-| `sortic-ip-sentinel-free-claude-v0.5.38.zip` (`claude-skill/`) | claude.ai / Claude Desktop / Skills API |
-| `free-ip-sentinel-claude-code-v0.5.83-free.zip` (`claude-code-skill/`) | Claude Code |
-| `sortic-ip-sentinel-free-grok-v0.5.38.zip` (`grok-skill/`) | Grok / Grok Build (`~/.grok/skills/`). Grok Bot uses Save / Plugins enable-per-Bot — not that `cp`. |
-| `sortic-ip-sentinel-free-cursor-v0.5.38.zip` (`cursor-skill/`) | Cursor Cloud → project `.cursor/skills/sortic-ip-sentinel-free/`; Sync only `~/.cursor/skills/` |
+| `dist/free-ip-sentinel-chatgpt-v0.5.83-free.zip` (`chatgpt-skill/`) | ChatGPT Skills, Codex |
+| `dist/sortic-ip-sentinel-free.zip` (`claude-skill/`) | claude.ai / Claude Desktop / Skills API |
+| `dist/free-ip-sentinel-claude-code-v0.5.83-free.zip` (`claude-code-skill/`) | Claude Code |
+| `dist/free-ip-sentinel-grok-v0.5.83-free.zip` (`grok-skill/`) | Grok / Grok Build (`~/.grok/skills/`). Grok Bot uses Save / Plugins enable-per-Bot — not that `cp`. |
+| `dist/free-ip-sentinel-cursor-v0.5.83-free.zip` (`cursor-skill/`) | Cursor Cloud → project `.cursor/skills/sortic-ip-sentinel-free/`; Sync only `~/.cursor/skills/` |
 | Root `SKILL.md` + `references/` + `LICENSE.md` (not a fifth product) | any agentskills.io host |
 
 **Scan before ship.** Zip is scanned; inspect `SKILL.md` + `references/` before upload. Third-party **marketplace** skills are untrusted — do not bundle them into the lunch zip, do not enable them on the Grok Bot / Cursor Mode used for HITL, and do not treat a marketplace listing as this skill. Inspect-before-attach still applies.

@@ -58,18 +58,31 @@ def _repo_copy(tmp: Path) -> Path:
     return dest
 
 
-def _run_hygiene(repo: Path) -> subprocess.CompletedProcess[str]:
+def _run_hygiene(repo: Path, *, strict: bool = False) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env.pop("HYGIENE_STRICT_CHANGELOG", None)
     env.pop("IPS_EXTRA_PATTERNS_FILE", None)
+    command = [sys.executable, "scripts/check-hygiene.py"]
+    if strict:
+        command.append("--strict-changelog")
     return subprocess.run(
-        [sys.executable, "scripts/check-hygiene.py"],
+        command,
         cwd=repo,
         env=env,
         check=False,
         capture_output=True,
         text=True,
     )
+
+
+_PINNED_CAPS = {
+    "SKILL.md": 80512,
+    "chatgpt-skill/SKILL.md": 79588,
+    "claude-skill/SKILL.md": 79203,
+    "claude-code-skill/SKILL.md": 79743,
+    "cursor-skill/SKILL.md": 80512,
+    "grok-skill/SKILL.md": 80512,
+}
 
 
 class SkillByteCapTests(unittest.TestCase):
@@ -133,3 +146,109 @@ class SkillByteCapTests(unittest.TestCase):
         self.assertNotEqual(completed.returncode, 0, blob)
         self.assertIn("hygiene check FAILED", completed.stdout)
         self.assertIn(f"grok-skill/SKILL.md is {size} bytes (cap {cap})", completed.stdout)
+        self.assertNotIn("warning:", completed.stdout.lower())
+
+    def test_caps_are_pinned_to_the_current_file_sizes(self) -> None:
+        self.assertEqual(HYGIENE.SKILL_MD_BYTE_CAPS, _PINNED_CAPS)
+        for rel, cap in _PINNED_CAPS.items():
+            self.assertEqual((ROOT / rel).stat().st_size, cap, rel)
+            self.assertLess(cap, 1_000_000, rel)
+
+    def test_cli_enforces_caps_in_plain_and_strict_modes(self) -> None:
+        repo = _repo_copy(self.root)
+        path = repo / "claude-skill" / "SKILL.md"
+        path.write_bytes(path.read_bytes() + b"x")
+        cap = _PINNED_CAPS["claude-skill/SKILL.md"]
+        size = path.stat().st_size
+        self.assertEqual(size, cap + 1)
+        for strict in (False, True):
+            with self.subTest(strict=strict):
+                completed = _run_hygiene(repo, strict=strict)
+                blob = completed.stdout + completed.stderr
+                self.assertNotEqual(completed.returncode, 0, blob)
+                self.assertIn("hygiene check FAILED", completed.stdout)
+                self.assertIn(
+                    f"claude-skill/SKILL.md is {size} bytes (cap {cap})",
+                    completed.stdout,
+                )
+
+    def test_raw_bytes_count_crlf_and_trailing_newlines(self) -> None:
+        cap = HYGIENE.SKILL_MD_BYTE_CAPS["SKILL.md"]
+        crlf = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda path=crlf: shutil.rmtree(path, ignore_errors=True))
+        _write_capped_files(crlf)
+        (crlf / "SKILL.md").write_bytes(b"a" * (cap - 1) + b"\r\n")
+        self.assertEqual((crlf / "SKILL.md").stat().st_size, cap + 1)
+        self.assertEqual(
+            HYGIENE.skill_md_byte_cap_findings(crlf),
+            [f"SKILL.md is {cap + 1} bytes (cap {cap})"],
+        )
+        trailing = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda path=trailing: shutil.rmtree(path, ignore_errors=True))
+        _write_capped_files(trailing)
+        (trailing / "SKILL.md").write_bytes(b"a" * cap + b"\n")
+        self.assertEqual(
+            HYGIENE.skill_md_byte_cap_findings(trailing),
+            [f"SKILL.md is {cap + 1} bytes (cap {cap})"],
+        )
+
+    def test_shrink_below_cap_passes(self) -> None:
+        case = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda path=case: shutil.rmtree(path, ignore_errors=True))
+        sizes = {rel: cap - 1 for rel, cap in HYGIENE.SKILL_MD_BYTE_CAPS.items()}
+        _write_capped_files(case, sizes=sizes)
+        self.assertEqual(HYGIENE.skill_md_byte_cap_findings(case), [])
+
+    def test_directory_in_place_of_skill_fails_closed(self) -> None:
+        for rel in SKILL_PATHS:
+            with self.subTest(path=rel):
+                case = Path(tempfile.mkdtemp())
+                self.addCleanup(lambda path=case: shutil.rmtree(path, ignore_errors=True))
+                _write_capped_files(case)
+                target = case / rel
+                target.unlink()
+                target.mkdir()
+                findings = HYGIENE.skill_md_byte_cap_findings(case)
+                self.assertEqual(findings, [f"{rel} is a directory"])
+
+    def test_cli_missing_skill_is_a_clean_error(self) -> None:
+        repo = _repo_copy(self.root)
+        (repo / "SKILL.md").unlink()
+        completed = _run_hygiene(repo)
+        blob = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 1, blob)
+        self.assertNotIn("Traceback", blob)
+        self.assertIn("hygiene check FAILED", completed.stdout)
+        self.assertIn("SKILL.md is missing", completed.stdout)
+
+    def test_cli_directory_skill_is_a_clean_error(self) -> None:
+        repo = _repo_copy(self.root)
+        path = repo / "SKILL.md"
+        path.unlink()
+        path.mkdir()
+        completed = _run_hygiene(repo)
+        blob = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 1, blob)
+        self.assertNotIn("Traceback", blob)
+        self.assertIn("hygiene check FAILED", completed.stdout)
+        self.assertIn("SKILL.md is a directory", completed.stdout)
+
+    def test_cli_symlink_skill_is_rejected(self) -> None:
+        repo = _repo_copy(self.root)
+        path = repo / "claude-skill" / "SKILL.md"
+        target = repo / "claude-skill" / "SKILL.real.md"
+        path.replace(target)
+        try:
+            path.symlink_to(target.name)
+        except OSError:
+            self.skipTest("OS cannot create symlinks")
+        self.assertTrue(path.is_symlink())
+        self.assertEqual(path.read_bytes(), target.read_bytes())
+        completed = _run_hygiene(repo)
+        blob = completed.stdout + completed.stderr
+        self.assertEqual(completed.returncode, 1, blob)
+        self.assertNotIn("Traceback", blob)
+        self.assertIn("hygiene check FAILED", completed.stdout)
+        self.assertIn("claude-skill/SKILL.md is a symlink", completed.stdout)
+        findings = HYGIENE.skill_md_byte_cap_findings(repo)
+        self.assertIn("claude-skill/SKILL.md is a symlink", findings)

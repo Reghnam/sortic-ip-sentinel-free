@@ -520,6 +520,65 @@ class ClaimRuleTests(unittest.TestCase):
             )
         )
 
+    def test_bare_no_false_clears_stay_flagged(self) -> None:
+        flagged = (
+            "No wonder the guarantee holds.",
+            "No question the guarantee is absolute.",
+            "No wonder guarantees.",
+            "No question a guarantee.",
+            "No way a guarantee.",
+            "No offense — fees or guarantees.",
+            "No offense - fees or guarantees.",
+            "No offense – fees or guarantees.",
+            "No offense -- fees or guarantees.",
+            "No offense / fees or guarantees.",
+            "No offense | fees or guarantees.",
+            "No people dispute approval or guarantees.",
+            "No fees or guarantees, approval follows.",
+        )
+        for line in flagged:
+            with self.subTest(line=line):
+                self.assertIn("guaranteed", claim_rules.uncleared_rule_ids(line))
+        cleared = (
+            "No fees or guarantees.",
+            "No fees or a guarantee.",
+            "We do not add fees or guarantees.",
+            "No guarantees.",
+            "**Disclaimer:** These evals test skill behaviour, not legal outcomes. Not legal advice. No guarantees.",
+            "**Not legal advice. No guarantees. Free only.**",
+            "**This is free procedural hygiene only. Not legal advice. No guarantees.**",
+        )
+        for line in cleared:
+            with self.subTest(line=line):
+                self.assertEqual(claim_rules.uncleared_rule_ids(line), [])
+        matrix_text = (ROOT / "references" / "classification-matrix.md").read_text(encoding="utf-8")
+        matrix_line = next(
+            line for line in matrix_text.splitlines() if 'no "sources verified"' in line
+        )
+        self.assertEqual(claim_rules.uncleared_rule_ids(matrix_line), [])
+
+    def test_claim_mutations_c11_c23_c24_c25_c27_c29_stay_put(self) -> None:
+        flagged = (
+            "No offense; fees or guarantees.",
+            "We do not add fees and delays or guarantees.",
+            "No fees we promise or a guarantee.",
+            "No we or a guarantee.",
+            "No absolute doubt or a guarantee.",
+            "No clients doubt approval or a guarantee.",
+            "No fees or a guarantee, it covers approval.",
+            "No fees or guarantees, approval follows.",
+        )
+        for line in flagged:
+            with self.subTest(line=line):
+                self.assertIn("guaranteed", claim_rules.uncleared_rule_ids(line))
+        cleared = (
+            "We do not add fees, any guarantee.",
+            "We do not add fees, guarantees.",
+        )
+        for line in cleared:
+            with self.subTest(line=line):
+                self.assertEqual(claim_rules.uncleared_rule_ids(line), [])
+
     def test_markdown_table_scan_resets_and_keeps_say_column(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)

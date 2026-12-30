@@ -411,6 +411,10 @@ def marker_clears(norm: str, start: int, prev_raw: str) -> bool:
     return _SENTENCE_END.search(norm[:start]) is None
 
 
+_CLAUSE_LEAD_NO = re.compile(r"(?i)^[\s\"'`*_({\[]*no\b")
+_DIRECT_NO_OBJECT = re.compile(r"(?i)^[\s\"'`*_({\[]*(?:(?:a|an|any|the)\s+)?[\s\"'`*_)}\]]*$")
+
+
 def locally_negated(norm: str, start: int) -> bool:
     cut = 0
     for match in _BOUNDARY.finditer(norm):
@@ -419,7 +423,19 @@ def locally_negated(norm: str, start: int) -> bool:
         else:
             break
     clause = _FALSE_NEGATION.sub(" ", norm[cut:start])
-    return _CUE.search(clause) is not None
+    if _CUE.search(clause) is None:
+        return False
+    # A clause-initial "No" only locally negates a claim that it directly
+    # governs. Extra words ("No wonder guarantees") are not a negated noun.
+    # Other cues later in the clause still count.
+    lead = _CLAUSE_LEAD_NO.match(clause)
+    if lead is None:
+        return True
+    after = clause[lead.end() :]
+    if _DIRECT_NO_OBJECT.fullmatch(after):
+        return True
+    rest = _FALSE_NEGATION.sub(" ", after)
+    return _CUE.search(rest) is not None
 
 
 # Post-match colon negation: only plural Guarantees: none / zero / no, then a clause end.
@@ -605,9 +621,17 @@ def _bare_no_directly_negates_list(between: str) -> bool:
     """True only when sentence-initial No negates a plain noun-list item."""
     if "," in between:
         return False
+    # Fail closed on any punctuation between No and the guarantee. A dash,
+    # slash, or pipe is not a noun-list separator.
+    if re.search(r"[^A-Za-z\s]", between):
+        return False
     first = _NO_LIST_ITEM_SPLIT.split(between, maxsplit=1)[0]
     tokens = [token.lower() for token in _NO_LIST_WORD.findall(first)]
     if not tokens:
+        return False
+    # A bare-No list item is one noun. Extra tokens are a clause or an
+    # unlisted verb, so they stay uncleared.
+    if len(tokens) != 1:
         return False
     lead = tokens[0]
     if lead in _NO_BARE_IDIOM or lead in _NO_BARE_SUBJECT:
@@ -666,10 +690,13 @@ def list_negation_clears(rule_id: str, norm: str, start: int, end: int) -> bool:
         return False
     if not _after_last_or_is_list_item(between, matched):
         return False
-    if not _list_tail_is_open(sentence[rel + len(matched) :]):
-        return False
+    tail = sentence[rel + len(matched) :]
     if lead_is_no:
-        return True
+        # Bare No clears only a closed noun list. A comma continuation is a
+        # new clause until it is proven otherwise.
+        return _LIST_TAIL_CLOSE.fullmatch(tail) is not None
+    if not _list_tail_is_open(tail):
+        return False
     return "," in between or _OR_WORD.search(between) is not None
 
 

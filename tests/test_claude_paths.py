@@ -43,16 +43,50 @@ def _write(path: Path, text: str) -> None:
 
 
 _CLAUDE_CODE_INSTALL_MARKERS = ("cp -r", "cp -R", "rsync")
+_I2_SENTENCE = (
+    "The name + description-only rule is for `claude-skill/` (claude.ai / Skills API); "
+    "`claude-code-skill/` adds `when_to_use`."
+)
+_SKILL_MD_FILES = (
+    "SKILL.md",
+    "chatgpt-skill/SKILL.md",
+    "claude-skill/SKILL.md",
+    "claude-code-skill/SKILL.md",
+    "cursor-skill/SKILL.md",
+    "grok-skill/SKILL.md",
+)
+_CLAUDE_AI_ZIP_UNZIP = (
+    "unzip sortic-ip-sentinel-free.zip",
+    "unzip dist/sortic-ip-sentinel-free.zip",
+    "unzip the claude.ai zip",
+    "unzip the Claude zip into Claude Code",
+)
+
+
+_STALE_CLAUDE_SKILL_INSTALL = (
+    "cp -r claude-skill",
+    "cp -R claude-skill",
+    "cp -r sortic-ip-sentinel-free/claude-skill",
+    "cp -R sortic-ip-sentinel-free/claude-skill",
+    "rsync -a claude-skill",
+    "rsync -a claude-skill/",
+)
 
 
 def _stale_claude_code_install_lines(text: str) -> list[str]:
     """Lines that install Claude Code from claude-skill rather than claude-code-skill."""
     stale: list[str] = []
     for line in text.splitlines():
-        if "claude-skill" not in line or "claude-code-skill" in line:
+        if any(needle in line for needle in _STALE_CLAUDE_SKILL_INSTALL):
+            stale.append(line)
+            continue
+        if "claude-skill" not in line:
             continue
         if any(marker in line for marker in _CLAUDE_CODE_INSTALL_MARKERS):
-            stale.append(line)
+            # Keep the older catch for a marker plus claude-skill when the
+            # code pack is not the install source.
+            if "claude-code-skill" not in line:
+                stale.append(line)
     return stale
 
 
@@ -254,6 +288,11 @@ class ClaudePathTests(unittest.TestCase):
                 if "cp -r" in line and "claude-skill" in line and "claude-code-skill" not in line:
                     self.fail(f"{rel} points a Claude Code cp -r install at claude-skill: {line}")
             _assert_no_stale_claude_code_install(text, rel)
+            lowered = text.lower()
+            for needle in _CLAUDE_AI_ZIP_UNZIP:
+                self.assertNotIn(needle, lowered, rel)
+            if "unzip" in lowered and "sortic-ip-sentinel-free.zip" in text and "claude code" in lowered:
+                self.fail(f"{rel} tells Claude Code to unzip the claude.ai zip")
         self.assertIn("cp -r claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free", texts["README.md"])
         self.assertIn(
             "cp -r sortic-ip-sentinel-free/claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free",
@@ -304,6 +343,80 @@ class ClaudePathTests(unittest.TestCase):
             _assert_no_stale_claude_code_install(planted, "planted")
         self.assertIn("claude-skill", str(caught.exception))
         self.assertIn("rsync -a claude-skill/", str(caught.exception))
+
+    def test_hitl_table_keeps_the_claude_code_zip_row(self) -> None:
+        text = (ROOT / "HITL-LUNCH.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "| `dist/free-ip-sentinel-claude-code-v0.5.83-free.zip` (`claude-code-skill/`) | Claude Code |",
+            text,
+        )
+        self.assertIn("python3 scripts/build-packs.py", text)
+        self.assertIn("free-ip-sentinel-chatgpt-v0.5.83-free.zip", text)
+        self.assertIn("sortic-ip-sentinel-free.zip", text)
+        self.assertIn("free-ip-sentinel-cursor-v0.5.83-free.zip", text)
+        self.assertIn("free-ip-sentinel-grok-v0.5.83-free.zip", text)
+
+    def test_readme_claude_code_link_uses_the_code_pack(self) -> None:
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        claude_code_line = next(
+            line for line in readme.splitlines() if line.startswith("**Claude Code.**")
+        )
+        self.assertIn("[`claude-code-skill/`](claude-code-skill/)", claude_code_line)
+        self.assertNotIn("[`claude-skill/`](claude-skill/)", claude_code_line)
+        self.assertNotIn("[`claude-skill/`](claude-code-skill/)", readme)
+        claude_readme = (ROOT / "claude-skill" / "README.md").read_text(encoding="utf-8")
+        claude_code_readme_line = next(
+            line
+            for line in claude_readme.splitlines()
+            if line.startswith("**Claude Code.** Use the repo folder")
+        )
+        self.assertIn("`claude-code-skill/`", claude_code_readme_line)
+        self.assertNotIn("`claude-skill/`", claude_code_readme_line)
+        self.assertIn("free-ip-sentinel-claude-code-v0.5.83-free.zip", claude_readme)
+
+    def test_stale_claude_skill_command_fails_even_with_code_pack_named(self) -> None:
+        planted = (
+            "cp -r claude-skill ~/.claude/skills/sortic-ip-sentinel-free"
+            "  # not claude-code-skill"
+        )
+        with self.assertRaises(AssertionError) as caught:
+            _assert_no_stale_claude_code_install(planted, "planted")
+        self.assertIn("cp -r claude-skill", str(caught.exception))
+
+    def test_claude_code_docs_do_not_unzip_the_claude_ai_zip(self) -> None:
+        files = (
+            "README.md",
+            "LAUNCH.md",
+            "HITL-LUNCH.md",
+            "claude-skill/README.md",
+            "claude-skill/SETUP.md",
+            "claude-code-skill/README.md",
+        )
+        for rel in files:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            lowered = text.lower()
+            self.assertNotIn("unzip sortic-ip-sentinel-free.zip", lowered, rel)
+            if "claude code" in lowered:
+                self.assertNotRegex(
+                    text,
+                    r"(?i)unzip[^\n]{0,80}sortic-ip-sentinel-free\.zip[^\n]{0,80}claude code",
+                    rel,
+                )
+
+    def test_document_scan_calls_the_stale_install_helper(self) -> None:
+        source = Path(__file__).read_text(encoding="utf-8")
+        self.assertGreaterEqual(source.count("_assert_no_stale_claude_code_install(text, rel)"), 2)
+        scan = source.split("def test_claude_code_install_docs_use_the_code_pack", 1)[1]
+        scan = scan.split("def test_planted_cp_R_claude_skill_install_fails", 1)[0]
+        self.assertIn("_assert_no_stale_claude_code_install(text, rel)", scan)
+        planted = {"README.md": "cp -r claude-skill ~/.claude/skills/sortic-ip-sentinel-free"}
+        with self.assertRaises(AssertionError):
+            _assert_no_stale_claude_code_install(planted["README.md"], "README.md")
+
+    def test_i2_sentence_is_pinned_in_all_six_skill_files(self) -> None:
+        for rel in _SKILL_MD_FILES:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn(_I2_SENTENCE, text, rel)
 
 
 if __name__ == "__main__":
