@@ -171,6 +171,16 @@ CHANGELOG_OPS_PHRASES = (
 )
 CHANGELOG_READ_LINE_CAP = 40
 ROLLING_BYTE_CAP = 40960
+# Per-file no-regrowth byte caps. A shrink may lower a cap; raising one
+# requires an explicit, reviewable edit to this constant.
+SKILL_MD_BYTE_CAPS: dict[str, int] = {
+    "SKILL.md": 80512,
+    "chatgpt-skill/SKILL.md": 79588,
+    "claude-skill/SKILL.md": 79203,
+    "claude-code-skill/SKILL.md": 79743,
+    "cursor-skill/SKILL.md": 80512,
+    "grok-skill/SKILL.md": 80512,
+}
 HOST_READ_SCAN_FILES = (
     "docs/host-reads.md",
     "docs/host-reads/ROLLING.md",
@@ -816,6 +826,20 @@ def rolling_byte_cap_findings(root: Path) -> list[str]:
     return []
 
 
+def skill_md_byte_cap_findings(root: Path) -> list[str]:
+    """Fail when a capped SKILL.md is missing or grows past its byte cap."""
+    findings: list[str] = []
+    for rel, cap in SKILL_MD_BYTE_CAPS.items():
+        path = root / rel
+        if not path.is_file():
+            findings.append(f"{rel} is missing")
+            continue
+        size = path.stat().st_size
+        if size > cap:
+            findings.append(f"{rel} is {size} bytes (cap {cap})")
+    return findings
+
+
 def strict_changelog_enabled(flag: bool, env: str | None) -> bool:
     """Strict mode is opt-in. The default check only prints warnings."""
     return bool(flag) or env == "1"
@@ -1172,6 +1196,7 @@ def _hygiene(args: argparse.Namespace) -> int:
     errors.extend(tree_leak_errors(ROOT))
     errors.extend(host_read_ops_findings(ROOT))
     errors.extend(rolling_byte_cap_findings(ROOT))
+    errors.extend(skill_md_byte_cap_findings(ROOT))
 
     changelog_findings = changelog_read_findings(
         (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

@@ -102,6 +102,7 @@ ALLOWED_TEST_DIFFS = {
     "tests/test_build_packs.py",
     "tests/test_claude_paths.py",
     "tests/test_chatgpt_frontmatter.py",
+    "tests/test_skill_byte_caps.py",
     "tests/jsonschema_draft202012.py",
     "tests/deliverable_fixture_checks.py",
     "tests/test_deliverables_and_hard_stops.py",
