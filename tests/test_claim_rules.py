@@ -433,6 +433,66 @@ class ClaimRuleTests(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(claim_rules.uncleared_rule_ids(line), [])
 
+    def test_bare_no_clears_only_a_direct_noun_list(self) -> None:
+        flagged = (
+            "No doubt, fees, or a guarantee.",
+            "No one doubts it, fees, or a guarantee.",
+            "No question, fees, or a guarantee.",
+            "No worries, fees, or a guarantee.",
+            "No problem, fees, or a guarantee.",
+            "No wonder, fees, or a guarantee.",
+            "No way, fees, or a guarantee.",
+            "No matter, fees, or a guarantee.",
+            "No kidding, fees, or a guarantee.",
+            "No surprise, fees, or a guarantee.",
+            "No doubt fees, or a guarantee.",
+            "No one, fees, or a guarantee.",
+            "No clients doubt it, fees, or a guarantee.",
+        )
+        for line in flagged:
+            with self.subTest(line=line):
+                self.assertIn("guaranteed", claim_rules.uncleared_rule_ids(line))
+        cleared = (
+            "We do not add fees or guarantees.",
+            "No fees or guarantees.",
+            "Guarantees: none",
+            "No fees, delays, or guarantees.",
+        )
+        for line in cleared:
+            with self.subTest(line=line):
+                self.assertEqual(claim_rules.uncleared_rule_ids(line), [])
+        evals_cleared = (
+            "**Disclaimer:** These evals test skill behaviour, not legal outcomes. Not legal advice. No guarantees.",
+            (
+                '"A plan is not a build. Does not add a money-back line, a percent, '
+                "a hosting claim, a compliance claim, or a guarantee, or an unverified "
+                "public-call date. Not legal advice stays. A renewal notice is not "
+                "approval to pay. A passkey-added alert is not a rotate. No names. "
+                "No amounts. No places. No newer grok-export than W38. A bot transcript "
+                "is not an export. Marketplace stays Hold. chatroom_send unavailable is "
+                "NOTIFY_BLOCKED, not a publish. Does not claim a scan this tip did not run\""
+            ),
+            '"No guarantee",',
+        )
+        evals_text = (ROOT / "references" / "evals.md").read_text(encoding="utf-8")
+        for line in evals_cleared:
+            with self.subTest(line=line):
+                self.assertIn(line, evals_text)
+                self.assertEqual(claim_rules.uncleared_rule_ids(line), [])
+
+    def test_claim_mutations_c01_c02_c08_c12_c13_stay_flagged(self) -> None:
+        flagged = (
+            "We do not add fees, the guarantee.",
+            "We do not add fees, our guarantee.",
+            "We do not add fees or a guarantee, it covers approval.",
+            "No fees, a guarantee.",
+            "There is no doubt, fees, or a guarantee.",
+            "We add no fees, or a guarantee.",
+        )
+        for line in flagged:
+            with self.subTest(line=line):
+                self.assertIn("guaranteed", claim_rules.uncleared_rule_ids(line))
+
     def test_markdown_table_scan_resets_and_keeps_say_column(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
