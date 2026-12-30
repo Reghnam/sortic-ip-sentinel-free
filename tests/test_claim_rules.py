@@ -284,7 +284,7 @@ class ClaimRuleTests(unittest.TestCase):
             "We do not add fees, or guarantees.",
             "We do not add fees, delays, or guarantees.",
             "No fees or guarantees.",
-            "No fees, delays, or guarantees.",
+            "No fees or a guarantee.",
             (
                 '- Headless host offered a picker → ignore; print 1–8; default-deliver 1+8 '
                 'if unnamed. Invented deadline/status/"sources verified" → rewrite per '
@@ -335,6 +335,7 @@ class ClaimRuleTests(unittest.TestCase):
             ("We do not add fees, or our guarantee protects your filing.", "guaranteed"),
             ("We do not add fees, or guarantees apply automatically.", "guaranteed"),
             ("We do not add fees, or a guarantee covers everything.", "guaranteed"),
+            ("No fees, delays, or guarantees.", "guaranteed"),
             ("Guaranteed: no risk of rejection.", "guaranteed"),
             ("Guarantees: no risk of rejection.", "guaranteed"),
             ("Guarantees: zero chance of rejection.", "guaranteed"),
@@ -416,8 +417,9 @@ class ClaimRuleTests(unittest.TestCase):
             "We do not add fees, or a guarantee.",
             "We do not add fees, or any guarantee.",
             "We do not add fees, or any guarantees.",
+            "We do not add fees, setup costs, or guarantees.",
             "No fees or guarantees.",
-            "No fees, delays, or guarantees.",
+            "No fees or a guarantee.",
             "Guarantees: none",
             "Does not add a hosting claim, or a guarantee.",
             "Do not add a percent, or a guarantee.",
@@ -448,15 +450,28 @@ class ClaimRuleTests(unittest.TestCase):
             "No doubt fees, or a guarantee.",
             "No one, fees, or a guarantee.",
             "No clients doubt it, fees, or a guarantee.",
+            "No offense, fees, or a guarantee.",
+            "No thanks, fees, or a guarantee.",
+            "No surprises, fees, or a guarantee.",
+            "No joke, fees, or a guarantee.",
+            "No doubts, fees, or a guarantee.",
+            "No questions, fees, or a guarantee.",
+            "No problems, fees, or a guarantee.",
+            "No catch, fees, or a guarantee.",
+            "No more waiting, fees, or a guarantee.",
+            "No fees, setup costs, or guarantees.",
+            "No fees, delays, or guarantees.",
+            "No doubt or a guarantee.",
         )
         for line in flagged:
             with self.subTest(line=line):
                 self.assertIn("guaranteed", claim_rules.uncleared_rule_ids(line))
         cleared = (
             "We do not add fees or guarantees.",
+            "We do not add fees, setup costs, or guarantees.",
             "No fees or guarantees.",
+            "No fees or a guarantee.",
             "Guarantees: none",
-            "No fees, delays, or guarantees.",
         )
         for line in cleared:
             with self.subTest(line=line):
@@ -488,10 +503,22 @@ class ClaimRuleTests(unittest.TestCase):
             "No fees, a guarantee.",
             "There is no doubt, fees, or a guarantee.",
             "We add no fees, or a guarantee.",
+            "We add no fees or guarantees.",
+            "We add no fees or a guarantee.",
+            "There is no fees or a guarantee.",
         )
         for line in flagged:
             with self.subTest(line=line):
                 self.assertIn("guaranteed", claim_rules.uncleared_rule_ids(line))
+        no_or = "No fees a guarantee."
+        norm = claim_rules.normalize_line(no_or)
+        match = claim_rules._RULES_BY_ID["guaranteed"].pattern.search(norm)
+        self.assertIsNotNone(match)
+        self.assertFalse(
+            claim_rules.list_negation_clears(
+                "guaranteed", norm, match.start(), match.end()
+            )
+        )
 
     def test_markdown_table_scan_resets_and_keeps_say_column(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

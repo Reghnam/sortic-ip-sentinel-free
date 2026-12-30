@@ -427,9 +427,9 @@ _POST_COLON_NONE = re.compile(
     r"(?i)^\s*:\s*[*_`]*\s*(?:none|zero|no)(?:\s*(?:$|[·•.,;|()\[\]]))"
 )
 # Leading list negation. A positive "adds ... or a guarantee" does not match.
-# Bare "no" clears only when it directly negates a noun list that ends in
-# guarantee/guarantees. Idiom leads and a first item that is a subject or is
-# followed by a verb stay uncleared.
+# Bare "no" clears only the no-comma form "No <noun item> or guarantee(s)".
+# Any comma between sentence-initial "No" and the guarantee match stays
+# uncleared. Idiom, subject, and verb checks remain extra defense.
 _LIST_NEGATION = re.compile(r"(?i)\b(?:does not add|do not add|never adds)\b")
 _NO_LIST_LEAD = re.compile(r"(?i)\bno\b")
 _NO_LIST_ITEM_SPLIT = re.compile(r"(?i),|\bor\b")
@@ -603,6 +603,8 @@ def _list_tail_is_open(tail: str) -> bool:
 
 def _bare_no_directly_negates_list(between: str) -> bool:
     """True only when sentence-initial No negates a plain noun-list item."""
+    if "," in between:
+        return False
     first = _NO_LIST_ITEM_SPLIT.split(between, maxsplit=1)[0]
     tokens = [token.lower() for token in _NO_LIST_WORD.findall(first)]
     if not tokens:
@@ -666,6 +668,8 @@ def list_negation_clears(rule_id: str, norm: str, start: int, end: int) -> bool:
         return False
     if not _list_tail_is_open(sentence[rel + len(matched) :]):
         return False
+    if lead_is_no:
+        return True
     return "," in between or _OR_WORD.search(between) is not None
 
 
