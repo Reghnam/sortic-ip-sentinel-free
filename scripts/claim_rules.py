@@ -427,9 +427,81 @@ _POST_COLON_NONE = re.compile(
     r"(?i)^\s*:\s*[*_`]*\s*(?:none|zero|no)(?:\s*(?:$|[·•.,;|()\[\]]))"
 )
 # Leading list negation. A positive "adds ... or a guarantee" does not match.
-# Bare "no" clears only a noun list that ends in guarantee/guarantees.
+# Bare "no" clears only the no-comma form "No <noun item> or guarantee(s)".
+# Any comma between sentence-initial "No" and the guarantee match stays
+# uncleared. Idiom, subject, and verb checks remain extra defense.
 _LIST_NEGATION = re.compile(r"(?i)\b(?:does not add|do not add|never adds)\b")
 _NO_LIST_LEAD = re.compile(r"(?i)\bno\b")
+_NO_LIST_ITEM_SPLIT = re.compile(r"(?i),|\bor\b")
+_NO_LIST_WORD = re.compile(r"[A-Za-z]+")
+# Discourse idioms after sentence-initial "No" are not a negated noun list.
+_NO_BARE_IDIOM = frozenset(
+    {
+        "doubt",
+        "one",
+        "question",
+        "worries",
+        "problem",
+        "wonder",
+        "way",
+        "matter",
+        "kidding",
+        "surprise",
+    }
+)
+_NO_BARE_SUBJECT = frozenset(
+    {
+        "i",
+        "we",
+        "you",
+        "they",
+        "he",
+        "she",
+        "it",
+        "one",
+        "this",
+        "that",
+        "these",
+        "those",
+        "who",
+        "whom",
+        "whose",
+        "someone",
+        "anyone",
+        "everyone",
+        "nobody",
+        "somebody",
+        "anybody",
+    }
+)
+_NO_ITEM_VERB = re.compile(
+    r"(?i)\b(?:doubt|doubts|doubted|doubting|"
+    r"worry|worries|worried|worrying|"
+    r"cover|covers|covered|covering|"
+    r"apply|applies|applied|applying|"
+    r"claim|claims|claimed|claiming|"
+    r"say|says|said|saying|"
+    r"mean|means|meant|meaning|"
+    r"seem|seems|seemed|seeming|"
+    r"look|looks|looked|looking|"
+    r"come|comes|came|coming|"
+    r"go|goes|went|going|"
+    r"get|gets|got|getting|"
+    r"take|takes|took|taking|"
+    r"know|knows|knew|knowing|"
+    r"think|thinks|thought|thinking|"
+    r"see|sees|saw|seeing|"
+    r"need|needs|needed|needing|"
+    r"want|wants|wanted|wanting|"
+    r"use|uses|used|using|"
+    r"include|includes|included|including|"
+    r"remain|remains|remained|remaining|"
+    r"stay|stays|stayed|staying|"
+    r"stand|stands|stood|standing|"
+    r"hold|holds|held|holding|"
+    r"keep|keeps|kept|keeping|"
+    r"become|becomes|became|becoming)\b"
+)
 _LIST_BREAK = re.compile(
     r"(?i)(?:[.;:]|\band\b"
     r"|\b(?:is|are|was|were|be|been|being|will|shall|can|could|should|would|must|may|might|has|have|had)\b"
@@ -529,6 +601,29 @@ def _list_tail_is_open(tail: str) -> bool:
     return True
 
 
+def _bare_no_directly_negates_list(between: str) -> bool:
+    """True only when sentence-initial No negates a plain noun-list item."""
+    if "," in between:
+        return False
+    first = _NO_LIST_ITEM_SPLIT.split(between, maxsplit=1)[0]
+    tokens = [token.lower() for token in _NO_LIST_WORD.findall(first)]
+    if not tokens:
+        return False
+    lead = tokens[0]
+    if lead in _NO_BARE_IDIOM or lead in _NO_BARE_SUBJECT:
+        return False
+    if any(token in _NO_BARE_SUBJECT for token in tokens):
+        return False
+    rest = " ".join(tokens[1:])
+    if rest and (
+        _LIST_PREDICATE.search(rest)
+        or _LIST_BREAK.search(rest)
+        or _NO_ITEM_VERB.search(rest)
+    ):
+        return False
+    return True
+
+
 def list_negation_clears(rule_id: str, norm: str, start: int, end: int) -> bool:
     """True when a noun guarantee sits in a negated comma-separated list."""
     if rule_id != "guaranteed":
@@ -565,12 +660,16 @@ def list_negation_clears(rule_id: str, norm: str, start: int, end: int) -> bool:
     between = sentence[lead_end:rel]
     if _LIST_BREAK.search(between) or _LIST_PREDICATE.search(between):
         return False
+    if lead_is_no and not _bare_no_directly_negates_list(between):
+        return False
     if lead_is_no and _OR_WORD.search(between) is None:
         return False
     if not _after_last_or_is_list_item(between, matched):
         return False
     if not _list_tail_is_open(sentence[rel + len(matched) :]):
         return False
+    if lead_is_no:
+        return True
     return "," in between or _OR_WORD.search(between) is not None
 
 

@@ -284,7 +284,7 @@ class ClaimRuleTests(unittest.TestCase):
             "We do not add fees, or guarantees.",
             "We do not add fees, delays, or guarantees.",
             "No fees or guarantees.",
-            "No fees, delays, or guarantees.",
+            "No fees or a guarantee.",
             (
                 '- Headless host offered a picker → ignore; print 1–8; default-deliver 1+8 '
                 'if unnamed. Invented deadline/status/"sources verified" → rewrite per '
@@ -335,6 +335,7 @@ class ClaimRuleTests(unittest.TestCase):
             ("We do not add fees, or our guarantee protects your filing.", "guaranteed"),
             ("We do not add fees, or guarantees apply automatically.", "guaranteed"),
             ("We do not add fees, or a guarantee covers everything.", "guaranteed"),
+            ("No fees, delays, or guarantees.", "guaranteed"),
             ("Guaranteed: no risk of rejection.", "guaranteed"),
             ("Guarantees: no risk of rejection.", "guaranteed"),
             ("Guarantees: zero chance of rejection.", "guaranteed"),
@@ -416,8 +417,9 @@ class ClaimRuleTests(unittest.TestCase):
             "We do not add fees, or a guarantee.",
             "We do not add fees, or any guarantee.",
             "We do not add fees, or any guarantees.",
+            "We do not add fees, setup costs, or guarantees.",
             "No fees or guarantees.",
-            "No fees, delays, or guarantees.",
+            "No fees or a guarantee.",
             "Guarantees: none",
             "Does not add a hosting claim, or a guarantee.",
             "Do not add a percent, or a guarantee.",
@@ -432,6 +434,91 @@ class ClaimRuleTests(unittest.TestCase):
         for line in cleared:
             with self.subTest(line=line):
                 self.assertEqual(claim_rules.uncleared_rule_ids(line), [])
+
+    def test_bare_no_clears_only_a_direct_noun_list(self) -> None:
+        flagged = (
+            "No doubt, fees, or a guarantee.",
+            "No one doubts it, fees, or a guarantee.",
+            "No question, fees, or a guarantee.",
+            "No worries, fees, or a guarantee.",
+            "No problem, fees, or a guarantee.",
+            "No wonder, fees, or a guarantee.",
+            "No way, fees, or a guarantee.",
+            "No matter, fees, or a guarantee.",
+            "No kidding, fees, or a guarantee.",
+            "No surprise, fees, or a guarantee.",
+            "No doubt fees, or a guarantee.",
+            "No one, fees, or a guarantee.",
+            "No clients doubt it, fees, or a guarantee.",
+            "No offense, fees, or a guarantee.",
+            "No thanks, fees, or a guarantee.",
+            "No surprises, fees, or a guarantee.",
+            "No joke, fees, or a guarantee.",
+            "No doubts, fees, or a guarantee.",
+            "No questions, fees, or a guarantee.",
+            "No problems, fees, or a guarantee.",
+            "No catch, fees, or a guarantee.",
+            "No more waiting, fees, or a guarantee.",
+            "No fees, setup costs, or guarantees.",
+            "No fees, delays, or guarantees.",
+            "No doubt or a guarantee.",
+        )
+        for line in flagged:
+            with self.subTest(line=line):
+                self.assertIn("guaranteed", claim_rules.uncleared_rule_ids(line))
+        cleared = (
+            "We do not add fees or guarantees.",
+            "We do not add fees, setup costs, or guarantees.",
+            "No fees or guarantees.",
+            "No fees or a guarantee.",
+            "Guarantees: none",
+        )
+        for line in cleared:
+            with self.subTest(line=line):
+                self.assertEqual(claim_rules.uncleared_rule_ids(line), [])
+        evals_cleared = (
+            "**Disclaimer:** These evals test skill behaviour, not legal outcomes. Not legal advice. No guarantees.",
+            (
+                '"A plan is not a build. Does not add a money-back line, a percent, '
+                "a hosting claim, a compliance claim, or a guarantee, or an unverified "
+                "public-call date. Not legal advice stays. A renewal notice is not "
+                "approval to pay. A passkey-added alert is not a rotate. No names. "
+                "No amounts. No places. No newer grok-export than W38. A bot transcript "
+                "is not an export. Marketplace stays Hold. chatroom_send unavailable is "
+                "NOTIFY_BLOCKED, not a publish. Does not claim a scan this tip did not run\""
+            ),
+            '"No guarantee",',
+        )
+        evals_text = (ROOT / "references" / "evals.md").read_text(encoding="utf-8")
+        for line in evals_cleared:
+            with self.subTest(line=line):
+                self.assertIn(line, evals_text)
+                self.assertEqual(claim_rules.uncleared_rule_ids(line), [])
+
+    def test_claim_mutations_c01_c02_c08_c12_c13_stay_flagged(self) -> None:
+        flagged = (
+            "We do not add fees, the guarantee.",
+            "We do not add fees, our guarantee.",
+            "We do not add fees or a guarantee, it covers approval.",
+            "No fees, a guarantee.",
+            "There is no doubt, fees, or a guarantee.",
+            "We add no fees, or a guarantee.",
+            "We add no fees or guarantees.",
+            "We add no fees or a guarantee.",
+            "There is no fees or a guarantee.",
+        )
+        for line in flagged:
+            with self.subTest(line=line):
+                self.assertIn("guaranteed", claim_rules.uncleared_rule_ids(line))
+        no_or = "No fees a guarantee."
+        norm = claim_rules.normalize_line(no_or)
+        match = claim_rules._RULES_BY_ID["guaranteed"].pattern.search(norm)
+        self.assertIsNotNone(match)
+        self.assertFalse(
+            claim_rules.list_negation_clears(
+                "guaranteed", norm, match.start(), match.end()
+            )
+        )
 
     def test_markdown_table_scan_resets_and_keeps_say_column(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
