@@ -35,7 +35,7 @@ python3 scripts/build-packs.py
 | `dist/free-ip-sentinel-claude-code-v0.5.83-free.zip` (`claude-code-skill/`) | Claude Code |
 | `dist/free-ip-sentinel-grok-v0.5.83-free.zip` (`grok-skill/`) | Grok / Grok Build (`~/.grok/skills/`). Grok Bot uses Save / Plugins enable-per-Bot — not that `cp`. |
 | `dist/free-ip-sentinel-cursor-v0.5.83-free.zip` (`cursor-skill/`) | Cursor Cloud → project `.cursor/skills/sortic-ip-sentinel-free/`; Sync only `~/.cursor/skills/` |
-| Root `SKILL.md` + `references/` + `LICENSE.md` (not a fifth product) | any agentskills.io host |
+| Root `SKILL.md` + `references/` + `LICENSE.md` (source of all five zips; one product, five host packs) | any agentskills.io host |
 
 **Scan before ship.** Zip is scanned; inspect `SKILL.md` + `references/` before upload. Third-party **marketplace** skills are untrusted — do not bundle them into the lunch zip, do not enable them on the Grok Bot / Cursor Mode used for HITL, and do not treat a marketplace listing as this skill. Inspect-before-attach still applies.
 

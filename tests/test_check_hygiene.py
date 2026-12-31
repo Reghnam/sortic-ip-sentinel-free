@@ -388,12 +388,15 @@ def _repo_copy(tmp: Path) -> Path:
     return dest
 
 
-def _run_hygiene(repo: Path) -> subprocess.CompletedProcess[str]:
+def _run_hygiene(repo: Path, *, strict: bool = False) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env.pop("HYGIENE_STRICT_CHANGELOG", None)
     env.pop("IPS_EXTRA_PATTERNS_FILE", None)
+    command = [sys.executable, "scripts/check-hygiene.py"]
+    if strict:
+        command.append("--strict-changelog")
     return subprocess.run(
-        [sys.executable, "scripts/check-hygiene.py"],
+        command,
         cwd=repo,
         env=env,
         check=False,
@@ -496,6 +499,29 @@ class HygieneCliBehaviourTests(unittest.TestCase):
         source = Path(__file__).read_text(encoding="utf-8")
         self.assertNotIn(token, source)
         self.assertNotIn(shape, source)
+
+    def test_cli_pack_directory_symlink_fails(self) -> None:
+        repo = _repo_copy(self.tmp_path)
+        pack = repo / "claude-skill"
+        target = repo / "claude-skill-renamed"
+        pack.rename(target)
+        try:
+            pack.symlink_to(target.name, target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest("os cannot create symlinks: " + str(exc))
+        self.assertTrue(pack.is_symlink())
+        self.assertTrue((pack / "SKILL.md").is_file())
+        _inside(repo, target)
+        for strict in (False, True):
+            with self.subTest(strict=strict):
+                completed = _run_hygiene(repo, strict=strict)
+                blob = completed.stdout + completed.stderr
+                self.assertEqual(completed.returncode, 1, blob)
+                self.assertNotIn("Traceback", blob)
+                self.assertIn("hygiene check FAILED", completed.stdout)
+                self.assertIn("claude-skill is a symlink", completed.stdout)
+        findings = HYGIENE.pack_dir_path_findings(repo)
+        self.assertEqual(findings, ["claude-skill is a symlink"])
 
     def test_cli_planted_positive_claim_fails(self) -> None:
         plants = (

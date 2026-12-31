@@ -59,8 +59,14 @@ _CLAUDE_AI_ZIP_UNZIP = (
     "unzip sortic-ip-sentinel-free.zip",
     "unzip dist/sortic-ip-sentinel-free.zip",
     "unzip the claude.ai zip",
-    "unzip the Claude zip into Claude Code",
+    "unzip the claude zip into claude code",
 )
+
+
+def _claude_ai_zip_unzip_hits(text: str) -> list[str]:
+    """Needles that tell a reader to unzip the claude.ai zip. Compared lowercased."""
+    lowered = text.lower()
+    return [needle for needle in _CLAUDE_AI_ZIP_UNZIP if needle in lowered]
 
 
 _STALE_CLAUDE_SKILL_INSTALL = (
@@ -288,9 +294,9 @@ class ClaudePathTests(unittest.TestCase):
                 if "cp -r" in line and "claude-skill" in line and "claude-code-skill" not in line:
                     self.fail(f"{rel} points a Claude Code cp -r install at claude-skill: {line}")
             _assert_no_stale_claude_code_install(text, rel)
+            hits = _claude_ai_zip_unzip_hits(text)
+            self.assertEqual(hits, [], rel)
             lowered = text.lower()
-            for needle in _CLAUDE_AI_ZIP_UNZIP:
-                self.assertNotIn(needle, lowered, rel)
             if "unzip" in lowered and "sortic-ip-sentinel-free.zip" in text and "claude code" in lowered:
                 self.fail(f"{rel} tells Claude Code to unzip the claude.ai zip")
         self.assertIn("cp -r claude-code-skill ~/.claude/skills/sortic-ip-sentinel-free", texts["README.md"])
@@ -382,6 +388,24 @@ class ClaudePathTests(unittest.TestCase):
         with self.assertRaises(AssertionError) as caught:
             _assert_no_stale_claude_code_install(planted, "planted")
         self.assertIn("cp -r claude-skill", str(caught.exception))
+
+    def test_planted_claude_code_unzip_line_fails_and_repo_docs_pass(self) -> None:
+        planted = "Claude Code users: unzip the Claude zip into Claude Code."
+        hits = _claude_ai_zip_unzip_hits(planted)
+        self.assertTrue(hits, planted)
+        self.assertIn("unzip the claude zip into claude code", hits)
+        files = (
+            "README.md",
+            "LAUNCH.md",
+            "EXEC-SUMMARY.md",
+            "HITL-LUNCH.md",
+            "claude-skill/README.md",
+            "claude-skill/SETUP.md",
+            "claude-code-skill/README.md",
+        )
+        for rel in files:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertEqual(_claude_ai_zip_unzip_hits(text), [], rel)
 
     def test_claude_code_docs_do_not_unzip_the_claude_ai_zip(self) -> None:
         files = (
