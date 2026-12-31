@@ -826,6 +826,16 @@ def rolling_byte_cap_findings(root: Path) -> list[str]:
     return []
 
 
+def pack_dir_path_findings(root: Path) -> list[str]:
+    """Fail when a host pack directory is itself a symlink."""
+    findings: list[str] = []
+    for pack in PACKS:
+        path = root / pack
+        if path.is_symlink():
+            findings.append(f"{pack} is a symlink")
+    return findings
+
+
 def skill_md_path_findings(root: Path) -> list[str]:
     """Fail when a capped SKILL.md is missing, a directory, or a symlink."""
     findings: list[str] = []
@@ -893,6 +903,12 @@ def main(argv: list[str] | None = None) -> int:
 
 def _hygiene(args: argparse.Namespace) -> int:
     errors: list[str] = []
+    pack_path_errors = pack_dir_path_findings(ROOT)
+    if pack_path_errors:
+        print("hygiene check FAILED")
+        for err in pack_path_errors:
+            print(f"- {err}")
+        return 1
     skill_path_errors = skill_md_path_findings(ROOT)
     if skill_path_errors:
         print("hygiene check FAILED")
